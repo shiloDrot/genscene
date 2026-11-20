@@ -4,6 +4,9 @@ import { HowACacheWorks } from "./how-a-cache-works/Cache";
 import cacheDurations from "./how-a-cache-works/durations.json";
 import cacheScript from "./how-a-cache-works/voiceover.json";
 import { IconGallery } from "./icon-gallery/IconGallery";
+import { ReadingAnError } from "./reading-an-error/ReadingAnError";
+import errorDurations from "./reading-an-error/durations.json";
+import errorScript from "./reading-an-error/voiceover.json";
 import { Durations, sceneMarkers, totalFrames, VoiceoverScript } from "./shared/ExplainerVideo";
 import { FPS, HEIGHT, WIDTH } from "./shared/theme";
 
@@ -12,6 +15,7 @@ import { FPS, HEIGHT, WIDTH } from "./shared/theme";
 // files by that name.
 const VIDEOS: { id: string; component: React.FC; script: VoiceoverScript; durations: Durations }[] = [
   { id: "how-a-cache-works", component: HowACacheWorks, script: cacheScript, durations: cacheDurations },
+  { id: "reading-an-error", component: ReadingAnError, script: errorScript, durations: errorDurations },
 ];
 
 // Everything the studio lists and `npm run publish` / `npm run still` can render.

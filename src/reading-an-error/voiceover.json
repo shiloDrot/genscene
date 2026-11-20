@@ -1,0 +1,41 @@
+{
+  "id": "reading-an-error",
+  "scenes": [
+    {
+      "key": "hook",
+      "text": "This video shows how to read an error message. It looks like a wall of text, but you only need three parts of it."
+    },
+    {
+      "key": "ch1",
+      "text": "Part one: what went wrong."
+    },
+    {
+      "key": "crash",
+      "text": "Here is a program that crashed. Start at the bottom, not the top. The last line names the kind of error, and says what went wrong: something was divided by zero."
+    },
+    {
+      "key": "ch2",
+      "text": "Part two: where it happened."
+    },
+    {
+      "key": "where",
+      "text": "Just above it is the line of code that failed, with its file name and line number. The lines higher up show how the program got there. Read them from the bottom up, and stop at the first file that is yours."
+    },
+    {
+      "key": "code",
+      "text": "Open that file at that line. The code divides the total by the number of scores. And this time, the list of scores was empty."
+    },
+    {
+      "key": "ch3",
+      "text": "Part three: the fix."
+    },
+    {
+      "key": "fix",
+      "text": "Handle the empty case before you divide. Then run the program again. This time it finishes, and prints an answer."
+    },
+    {
+      "key": "closing",
+      "text": "Bottom line first, then the location, then the code. That's how to read an error."
+    }
+  ]
+}

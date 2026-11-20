@@ -1,0 +1,29 @@
+import React from "react";
+import type { CompositionDef } from "./engine";
+import { HowACacheWorks } from "./how-a-cache-works/Cache";
+import cacheDurations from "./how-a-cache-works/durations.json";
+import cacheScript from "./how-a-cache-works/voiceover.json";
+import { IconGallery } from "./icon-gallery/IconGallery";
+import { Durations, sceneMarkers, totalFrames, VoiceoverScript } from "./shared/ExplainerVideo";
+import { FPS, HEIGHT, WIDTH } from "./shared/theme";
+
+// One entry per video. `id` must match the folder under src/ and the "id" in
+// its voiceover.json - the voice, capture, shots and publish scripts find
+// files by that name.
+const VIDEOS: { id: string; component: React.FC; script: VoiceoverScript; durations: Durations }[] = [
+  { id: "how-a-cache-works", component: HowACacheWorks, script: cacheScript, durations: cacheDurations },
+];
+
+// Everything the studio lists and `npm run publish` / `npm run still` can render.
+export const COMPOSITIONS: CompositionDef[] = [
+  ...VIDEOS.map(({ id, component, script, durations }) => ({
+    id,
+    component,
+    durationInFrames: totalFrames(script, durations),
+    fps: FPS,
+    width: WIDTH,
+    height: HEIGHT,
+    markers: sceneMarkers(script, durations),
+  })),
+  { id: "icon-gallery", component: IconGallery, durationInFrames: 1, fps: FPS, width: WIDTH, height: HEIGHT },
+];

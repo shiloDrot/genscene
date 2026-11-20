@@ -1,0 +1,25 @@
+{
+  "id": "how-a-cache-works",
+  "scenes": [
+    {
+      "key": "hook",
+      "text": "This is how a cache works. A cache keeps a copy of slow answers close by, so you don't have to fetch them twice."
+    },
+    {
+      "key": "miss",
+      "text": "The first time you ask, the cache is empty. The request goes all the way to the slow server, and the answer is saved on the way back."
+    },
+    {
+      "key": "hit",
+      "text": "Ask the same question again, and the cache already has it. The answer comes straight back, with no trip to the server."
+    },
+    {
+      "key": "expiry",
+      "text": "Copies can go out of date. So each one gets a time limit, and once it runs out, the cache asks the server again."
+    },
+    {
+      "key": "closing",
+      "text": "That's a cache in under a minute. Read the docs for the details."
+    }
+  ]
+}

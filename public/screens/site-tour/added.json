@@ -1,0 +1,19 @@
+{
+  "url": "examples/demo-site/index.html",
+  "width": 1600,
+  "height": 860,
+  "marks": {
+    "newCard": {
+      "x": 48,
+      "y": 341,
+      "w": 464,
+      "h": 82
+    },
+    "newButton": {
+      "x": 1447,
+      "y": 10,
+      "w": 121,
+      "h": 44
+    }
+  }
+}

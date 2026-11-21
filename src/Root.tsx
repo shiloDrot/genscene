@@ -9,12 +9,16 @@ import errorDurations from "./reading-an-error/durations.json";
 import errorScript from "./reading-an-error/voiceover.json";
 import { Durations, sceneMarkers, totalFrames, VoiceoverScript } from "./shared/ExplainerVideo";
 import { FPS, HEIGHT, WIDTH } from "./shared/theme";
+import { SiteTour } from "./site-tour/SiteTour";
+import tourDurations from "./site-tour/durations.json";
+import tourScript from "./site-tour/voiceover.json";
 
 // One entry per video. `id` must match the folder under src/ and the "id" in
 // its voiceover.json - the voice, capture, shots and publish scripts find
 // files by that name.
 const VIDEOS: { id: string; component: React.FC; script: VoiceoverScript; durations: Durations }[] = [
   { id: "how-a-cache-works", component: HowACacheWorks, script: cacheScript, durations: cacheDurations },
+  { id: "site-tour", component: SiteTour, script: tourScript, durations: tourDurations },
   { id: "reading-an-error", component: ReadingAnError, script: errorScript, durations: errorDurations },
 ];
 

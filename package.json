@@ -12,6 +12,7 @@
     "studio": "vite --open",
     "voice": "node scripts/tts-kokoro.mjs",
     "voice-samples": "node scripts/tts-kokoro.mjs --samples",
+    "capture": "node scripts/capture.mjs",
     "still": "node scripts/still.mjs",
     "publish": "node scripts/publish.mjs",
     "typecheck": "tsc"

@@ -1,0 +1,25 @@
+{
+  "id": "site-tour",
+  "scenes": [
+    {
+      "key": "hook",
+      "text": "This is a quick tour of a task board. It shows everything your team is working on, in one place."
+    },
+    {
+      "key": "columns",
+      "text": "Tasks move from left to right. To do, in progress, and done."
+    },
+    {
+      "key": "search",
+      "text": "To find a task, type in the search box. Only the matching cards stay on the board."
+    },
+    {
+      "key": "add",
+      "text": "To add one, click New task. The new card appears in the to do column, ready to fill in."
+    },
+    {
+      "key": "closing",
+      "text": "That's the whole board. Try the same tour on your own site."
+    }
+  ]
+}

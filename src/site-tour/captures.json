@@ -1,0 +1,32 @@
+[
+  {
+    "name": "board",
+    "url": "examples/demo-site/index.html",
+    "width": 1600,
+    "height": 860,
+    "marks": {
+      "nav": "#nav",
+      "todo": "#todo",
+      "doing": "#doing",
+      "done": "#done",
+      "search": "input[type=search]",
+      "newButton": "#new"
+    }
+  },
+  {
+    "name": "searched",
+    "url": "examples/demo-site/index.html",
+    "width": 1600,
+    "height": 860,
+    "actions": [{ "fill": ["input[type=search]", "docs"] }],
+    "marks": { "search": "input[type=search]" }
+  },
+  {
+    "name": "added",
+    "url": "examples/demo-site/index.html",
+    "width": 1600,
+    "height": 860,
+    "actions": [{ "click": "#new" }],
+    "marks": { "newCard": "#newcard", "newButton": "#new" }
+  }
+]

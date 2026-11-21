@@ -1,0 +1,13 @@
+{
+  "url": "examples/demo-site/index.html",
+  "width": 1600,
+  "height": 860,
+  "marks": {
+    "search": {
+      "x": 1099,
+      "y": 10,
+      "w": 320,
+      "h": 44
+    }
+  }
+}

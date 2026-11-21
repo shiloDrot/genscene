@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Taskboard - demo</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- A made-up app for the site-tour example: captured by scripts/capture.mjs
+     straight from this file, so the example works offline. Replace the URL in
+     src/site-tour/captures.json with your own site to try it on yours. -->
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: #1f2328; background: #f6f8fa; }
+  header { display: flex; align-items: center; gap: 28px; padding: 0 32px; height: 64px; background: #fff; border-bottom: 1px solid #d0d7de; }
+  .logo { font-weight: 800; font-size: 20px; color: #4f46e5; }
+  nav { display: flex; gap: 6px; }
+  nav a { padding: 8px 14px; border-radius: 8px; color: #57606a; text-decoration: none; font-weight: 600; }
+  nav a.active { background: #eef0ff; color: #4f46e5; }
+  .search { margin-left: auto; width: 320px; padding: 9px 14px; border: 1px solid #d0d7de; border-radius: 8px; font: inherit; }
+  main { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 24px; padding: 32px; }
+  .col { background: #eaeef2; border-radius: 12px; padding: 16px; min-height: 600px; }
+  .col h2 { margin: 4px 6px 14px; font-size: 15px; text-transform: uppercase; letter-spacing: .06em; color: #57606a; display: flex; justify-content: space-between; }
+  .card { background: #fff; border-radius: 10px; padding: 14px 16px; margin-bottom: 12px; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  .card .tag { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 99px; margin-top: 8px; }
+  .t-design { background: #fbe1e1; color: #b42318; } .t-dev { background: #e0defb; color: #4f46e5; } .t-docs { background: #dcf2e3; color: #1a7f37; }
+  .new { padding: 10px 18px; border: 0; border-radius: 8px; background: #4f46e5; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">Taskboard</div>
+  <nav id="nav"><a class="active" href="#">Board</a><a href="#">Calendar</a><a href="#">Reports</a></nav>
+  <input class="search" type="search" placeholder="Search tasks">
+  <button class="new" id="new">+ New task</button>
+</header>
+<main>
+  <section class="col" id="todo"><h2>To do <span id="todocount">3</span></h2>
+    <div class="card">Draft the release notes<br><span class="tag t-docs">Docs</span></div>
+    <div class="card">Pick colours for the new chart<br><span class="tag t-design">Design</span></div>
+    <div class="card" id="newcard" style="display:none;outline:3px solid #4f46e5">Write the onboarding email<br><span class="tag t-docs">Docs</span></div>
+    <div class="card">Fix the login timeout<br><span class="tag t-dev">Dev</span></div>
+  </section>
+  <section class="col" id="doing"><h2>In progress <span>2</span></h2>
+    <div class="card">Speed up the search page<br><span class="tag t-dev">Dev</span></div>
+    <div class="card">Record the product tour<br><span class="tag t-docs">Docs</span></div>
+  </section>
+  <section class="col" id="done"><h2>Done <span>2</span></h2>
+    <div class="card">Set up error alerts<br><span class="tag t-dev">Dev</span></div>
+    <div class="card">New sign-up page<br><span class="tag t-design">Design</span></div>
+  </section>
+</main>
+<script>
+  document.getElementById("new").addEventListener("click", () => {
+    document.getElementById("newcard").style.display = "block";
+    document.getElementById("todocount").textContent = "4";
+  });
+  document.querySelector(".search").addEventListener("input", (e) => {
+    const q = e.target.value.toLowerCase();
+    document.querySelectorAll(".card").forEach((c) => {
+      if (c.id === "newcard" && c.style.display === "none") return;
+      c.classList.toggle("hidden", q !== "" && !c.textContent.toLowerCase().includes(q));
+    });
+  });
+</script>
+</body>
+</html>

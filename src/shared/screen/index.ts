@@ -9,4 +9,6 @@ export * from "./Terminal";
 export * from "./Chat";
 export * from "./overlays";
 export * from "./Camera";
+export * from "./Screenshot";
 export * from "./typing";
+export * from "./captured";

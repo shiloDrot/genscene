@@ -1,0 +1,1 @@
+[{ "name": "crash", "scene": "crash", "phrase": "says what went wrong", "after": 30 }, { "name": "fix", "scene": "fix", "phrase": "prints an answer", "after": 20 }]

@@ -1,0 +1,6 @@
+[
+  { "name": "01-board", "scene": "hook", "phrase": "It shows", "after": 20 },
+  { "name": "02-columns", "scene": "columns", "phrase": "and done", "after": 20 },
+  { "name": "03-search", "scene": "search", "phrase": "Only the matching", "after": 30 },
+  { "name": "04-new-task", "scene": "add", "phrase": "The new card", "after": 20 }
+]

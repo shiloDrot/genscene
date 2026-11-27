@@ -15,6 +15,9 @@ import tourScript from "./site-tour/voiceover.json";
 import { GettingStarted } from "./getting-started/GettingStarted";
 import startDurations from "./getting-started/durations.json";
 import startScript from "./getting-started/voiceover.json";
+import { EditingByHand } from "./editing-by-hand/EditingByHand";
+import editingDurations from "./editing-by-hand/durations.json";
+import editingScript from "./editing-by-hand/voiceover.json";
 
 // One entry per video. `id` must match the folder under src/ and the "id" in
 // its voiceover.json - the voice, capture, shots and publish scripts find
@@ -24,6 +27,7 @@ const VIDEOS: { id: string; component: React.FC; script: VoiceoverScript; durati
   { id: "site-tour", component: SiteTour, script: tourScript, durations: tourDurations },
   { id: "reading-an-error", component: ReadingAnError, script: errorScript, durations: errorDurations },
   { id: "getting-started", component: GettingStarted, script: startScript, durations: startDurations },
+  { id: "editing-by-hand", component: EditingByHand, script: editingScript, durations: editingDurations },
 ];
 
 // Everything the studio lists and `npm run publish` / `npm run still` can render.

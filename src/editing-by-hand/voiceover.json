@@ -1,0 +1,74 @@
+{
+  "id": "editing-by-hand",
+  "scenes": [
+    {
+      "key": "hook",
+      "text": "This video shows how to change a video by hand, in a code editor. You don't need Claude Code for it. There are three parts: change the words, change the pictures, then check it and render."
+    },
+    {
+      "key": "folder",
+      "text": "Each video has its own folder in the source folder. The voiceover file holds the words. The video file holds the pictures, one small React component per scene. The durations file is written for you, so you never edit it."
+    },
+    {
+      "key": "ch1",
+      "text": "Part one: the words."
+    },
+    {
+      "key": "words",
+      "text": "Open the voiceover file. Each scene has a key and its text. Change a sentence, and save the file."
+    },
+    {
+      "key": "revoice",
+      "text": "Then run N P M run voice in the terminal. It voices only the scenes that changed, and writes their new lengths. The whole video re-times itself to the new audio.",
+      "caption": "Then run npm run voice in the terminal. It voices only the scenes that changed, and writes their new lengths. The whole video re-times itself to the new audio."
+    },
+    {
+      "key": "phrase",
+      "text": "One thing to watch for. A scene can wait for a phrase from its words before it shows something. If you change that phrase, change it in the video file too, or the studio shows an error."
+    },
+    {
+      "key": "ch2",
+      "text": "Part two: the pictures."
+    },
+    {
+      "key": "studio",
+      "text": "Run N P M run studio, and pick your video. Open the video file next to it. Each time you save, the studio shows the change.",
+      "caption": "Run npm run studio, and pick your video. Open the video file next to it. Each time you save, the studio shows the change."
+    },
+    {
+      "key": "scene",
+      "text": "Each scene is a small component, named after its key. At the bottom of the file, a list joins each key to its component. A scene missing from the list only shows its words."
+    },
+    {
+      "key": "move",
+      "text": "To move a label, change its position numbers. To change what it says, edit its text. The stage is nineteen twenty pixels wide and nine hundred tall."
+    },
+    {
+      "key": "timing",
+      "text": "To change when a label appears, use phrase at. Give it a phrase from that scene's words, and the label pops in when the narrator says it. Never type a frame number for a spoken moment.",
+      "caption": "To change when a label appears, use phraseAt. Give it a phrase from that scene's words, and the label pops in when the narrator says it. Never type a frame number for a spoken moment."
+    },
+    {
+      "key": "colors",
+      "text": "Colors come from one shared list. Use its names, like accent or good, not colors of your own. To change the look of every video, edit that list."
+    },
+    {
+      "key": "ch3",
+      "text": "Part three: check it and render."
+    },
+    {
+      "key": "check",
+      "text": "Run N P M run check with your video's name. It reports text off the screen, labels on top of each other, and text that is too small. Add describe, and it lists what is on screen at each sentence.",
+      "caption": "Run npm run check with your video's name. It reports text off the screen, labels on top of each other, and text that is too small. Add --describe, and it lists what is on screen at each sentence."
+    },
+    {
+      "key": "render",
+      "text": "When it looks right, run N P M run publish. It draws every frame and saves the video in the dist folder.",
+      "caption": "When it looks right, run npm run publish. It draws every frame and saves the video in the dist folder."
+    },
+    {
+      "key": "closing",
+      "text": "Words, pictures, check. That's how to change a video by hand. The guide in the docs folder has every detail."
+    }
+  ]
+}

@@ -1,0 +1,120 @@
+// Talks to the dashboard's server side (scripts/lib/dashboard.mjs).
+
+export type Stage = "ok" | "todo" | "stale" | "failed" | "none";
+export type StageName = "script" | "voice" | "screens" | "code" | "check" | "render";
+export type Stages = Record<StageName, Stage>;
+
+export type VideoSummary = {
+  id: string;
+  /** The name as typed when it was made ("How DNS works"), if any; the id is its slug. */
+  title: string | null;
+  sceneCount: number;
+  seconds: number;
+  estimated: boolean;
+  stages: Stages;
+  poster: string | null;
+  registered: boolean;
+  component: string | null;
+  /** No scene has a picture yet: every scene shows its words. */
+  draft: boolean;
+  /** Scenes whose key the scene code has (the rest show their words). */
+  builtCount: number;
+};
+
+export type Scene = {
+  key: string;
+  /** The scene code has a picture for this key. */
+  built: boolean;
+  text: string;
+  caption?: string;
+  starts?: number[];
+  seconds: number | null;
+  estimate: boolean;
+  voice: "ok" | "missing" | "changed";
+  start: number;
+  frames: number;
+  wav: string | null;
+};
+
+export type Rect = { x: number; y: number; w: number; h: number };
+export type Capture = {
+  name: string;
+  url: string;
+  png: string | null;
+  time: number | null;
+  meta: { width: number; height: number; marks: Record<string, Rect> } | null;
+};
+
+export type RunResult = { ok: boolean; code: number; time: number; scene: string | null; output: string };
+
+export type VideoDetail = VideoSummary & {
+  scenes: Scene[];
+  totalFrames: number;
+  voice: { voice: string; speed: number } | null;
+  captures: Capture[];
+  check: RunResult | null;
+  describe: RunResult | null;
+  render: { file: string; poster: string | null; time: number; bytes: number } | null;
+  shots: string[] | null;
+};
+
+export type JobStatus = "queued" | "running" | "cancelling" | "ok" | "failed" | "cancelled";
+export type Usage = { input: number; write5m: number; write1h: number; read: number; output: number };
+export type WorkTotal = { requests: number; wallMs: number; activeMs: number; apiCalls: number; usage: Usage; cost: number; astra: number };
+export type WorkRequest = { start: string; end: string; wallMs: number; activeMs: number; prompt: string; videos: string[]; models: string[]; apiCalls: number; usage: Usage; cost: number; astra: number; priced: boolean };
+/** From Claude Code's local logs: each request that worked on a video, priced at Claude's and at GPT Astra's API rates. */
+export type WorkStats = { pricesAsOf: string; compare: { name: string; model: string }; missing?: string; requests: WorkRequest[]; total: WorkTotal; unknownModels: string[] };
+
+export type Job = {
+  n: number;
+  cmd: string;
+  id?: string;
+  label: string;
+  status: JobStatus;
+  code?: number;
+  progress: number | null;
+  queued: number;
+  started?: number;
+  ended?: number;
+};
+
+export type JobOptions = {
+  voice?: string;
+  speed?: number;
+  only?: string[] | string;
+  describe?: boolean;
+  scene?: string;
+  hardware?: boolean;
+};
+
+async function call<T>(method: string, url: string, body?: unknown): Promise<T> {
+  const res = await fetch(url, {
+    method,
+    headers: method === "GET" ? {} : { "Content-Type": "application/json", "X-Explainer": "1" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => ({ error: res.statusText }));
+  if (!res.ok) throw new Error(data.error ?? res.statusText);
+  return data as T;
+}
+
+export const api = {
+  videos: () => call<{ videos: VideoSummary[]; voices: string[]; root: string }>("GET", "/api/videos"),
+  create: (id: string, title: string, text: string) => call<{ id: string }>("POST", "/api/videos", { id, title, text }),
+  video: (id: string) => call<VideoDetail>("GET", `/api/videos/${id}`),
+  saveVoiceover: (id: string, scenes: { key: string; text: string; caption?: string }[]) => call("PUT", `/api/videos/${id}/voiceover`, { scenes }),
+  jobs: () => call<{ jobs: (Job & { log: string })[] }>("GET", "/api/jobs"),
+  run: (cmd: string, id?: string, options?: JobOptions) => call<Job>("POST", "/api/jobs", { cmd, id, options }),
+  cancel: (n: number) => call("POST", `/api/jobs/${n}/cancel`, {}),
+  stats: (id: string) => call<WorkStats>("GET", `/api/videos/${id}/stats`),
+  voiceSamples: () => call<{ samples: { voice: string; url: string }[] }>("GET", "/api/voice-samples"),
+};
+
+export const fmtTime = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, "0")}`;
+export const ago = (t: number) => {
+  const s = (Date.now() - t) / 1000;
+  if (s < 60) return "just now";
+  if (s < 3600) return `${Math.round(s / 60)} min ago`;
+  if (s < 86400) return `${Math.round(s / 3600)} h ago`;
+  return new Date(t).toLocaleDateString();
+};

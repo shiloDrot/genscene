@@ -126,6 +126,9 @@ export const Studio: React.FC<{ compositions: CompositionDef[] }> = ({ compositi
   return (
     <div style={{ display: "flex", height: "100vh", fontFamily, background: C.bg, color: C.ink }}>
       {!embed && <nav style={{ width: 230, borderRight: `1px solid ${C.line}`, padding: "16px 0", overflowY: "auto", flexShrink: 0 }}>
+        <a href={`/app#/v/${comp.id}/video`} style={{ display: "block", padding: "0 16px 14px", font: `600 14px ${fontFamily}`, color: C.accent, textDecoration: "none" }}>
+          ← Dashboard
+        </a>
         <div style={{ font: `700 13px ${fontFamily}`, color: C.muted, padding: "0 16px 8px", letterSpacing: 1 }}>STUDIO - VIDEOS</div>
         {compositions.map((c) => (
           <a

@@ -18,6 +18,9 @@ import startScript from "./getting-started/voiceover.json";
 import { EditingByHand } from "./editing-by-hand/EditingByHand";
 import editingDurations from "./editing-by-hand/durations.json";
 import editingScript from "./editing-by-hand/voiceover.json";
+import { HowToCalculateFraction } from "./how-to-calculate-fraction/HowToCalculateFraction";
+import howToCalculateFractionDurations from "./how-to-calculate-fraction/durations.json";
+import howToCalculateFractionScript from "./how-to-calculate-fraction/voiceover.json";
 
 // One entry per video. `id` must match the folder under src/ and the "id" in
 // its voiceover.json - the voice, capture, shots and publish scripts find
@@ -28,6 +31,7 @@ const VIDEOS: { id: string; component: React.FC; script: VoiceoverScript; durati
   { id: "reading-an-error", component: ReadingAnError, script: errorScript, durations: errorDurations },
   { id: "getting-started", component: GettingStarted, script: startScript, durations: startDurations },
   { id: "editing-by-hand", component: EditingByHand, script: editingScript, durations: editingDurations },
+  { id: "how-to-calculate-fraction", component: HowToCalculateFraction, script: howToCalculateFractionScript, durations: howToCalculateFractionDurations },
 ];
 
 // Everything the studio lists and `npm run publish` / `npm run still` can render.

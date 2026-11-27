@@ -1,0 +1,29 @@
+{
+  "id": "how-to-calculate-fraction",
+  "scenes": [
+    {
+      "key": "hook",
+      "text": "This is how to work out a fraction. A fraction is a part of a whole. You will see what its two numbers mean, and how to use them."
+    },
+    {
+      "key": "parts",
+      "text": "A fraction has a top number and a bottom number, with a line between them. The bottom number says how many equal parts the whole is cut into. The top number says how many of those parts you have."
+    },
+    {
+      "key": "pizza",
+      "text": "Cut a pizza into four equal slices. Take three of them. You have three quarters of the pizza, written as three over four."
+    },
+    {
+      "key": "steps",
+      "text": "To find a fraction of a number, use two steps. First, divide the number by the bottom number. Then multiply the answer by the top number."
+    },
+    {
+      "key": "example",
+      "text": "Find three quarters of twelve. Twelve divided by four is three. Three times three is nine. So three quarters of twelve is nine."
+    },
+    {
+      "key": "closing",
+      "text": "That is how a fraction works. The bottom number cuts the whole, and the top number counts the parts."
+    }
+  ]
+}

@@ -293,3 +293,43 @@ export const Arrow: React.FC<P & { angle?: number }> = ({ size, color = C.accent
     <path d="M6 30 H84 M62 10 L88 30 L62 50" fill="none" stroke={color} strokeWidth={8} strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );
+
+/**
+ * A circle cut into `n` equal slices, clockwise from the top. `cut` (0-1)
+ * fades in the cut lines; `fill[i]` (0-1) colours slice i; `lift[i]` (0-1)
+ * pulls slice i out from the centre.
+ */
+export const Pie: React.FC<P & { n?: number; cut?: number; fill?: number[]; lift?: number[] }> = ({
+  size,
+  color = C.accent,
+  style,
+  n = 4,
+  cut = 1,
+  fill = [1, 1, 1],
+  lift = [],
+}) => {
+  const r = 44;
+  const pt = (deg: number) => [50 + r * Math.cos((deg * Math.PI) / 180), 50 + r * Math.sin((deg * Math.PI) / 180)];
+  return (
+    <svg data-icon="Pie" width={size} viewBox="-10 -10 120 120" style={style}>
+      {Array.from({ length: n }, (_, i) => {
+        const a0 = -90 + (360 / n) * i;
+        const a1 = a0 + 360 / n;
+        const mid = ((a0 + a1) / 2) * (Math.PI / 180);
+        const d = 8 * (lift[i] ?? 0);
+        const [x0, y0] = pt(a0);
+        const [x1, y1] = pt(a1);
+        const large = 360 / n > 180 ? 1 : 0;
+        const arc = n === 1 ? `M50 6 A44 44 0 1 1 49.99 6` : `M${x0} ${y0} A${r} ${r} 0 ${large} 1 ${x1} ${y1}`;
+        return (
+          <g key={i} transform={`translate(${d * Math.cos(mid)} ${d * Math.sin(mid)})`}>
+            <path d={n === 1 ? arc : `M50 50 L${x0} ${y0} A${r} ${r} 0 ${large} 1 ${x1} ${y1} Z`} fill={C.card} />
+            <path d={n === 1 ? arc : `M50 50 L${x0} ${y0} A${r} ${r} 0 ${large} 1 ${x1} ${y1} Z`} fill={color} opacity={fill[i] ?? 0} />
+            <path d={arc} fill="none" stroke={C.ink} strokeWidth={4} strokeLinecap="round" />
+            {n > 1 && <path d={`M${x0} ${y0} L50 50 L${x1} ${y1}`} fill="none" stroke={C.ink} strokeWidth={4} strokeLinejoin="round" opacity={cut} />}
+          </g>
+        );
+      })}
+    </svg>
+  );
+};

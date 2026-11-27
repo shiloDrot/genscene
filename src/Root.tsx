@@ -12,6 +12,9 @@ import { FPS, HEIGHT, WIDTH } from "./shared/theme";
 import { SiteTour } from "./site-tour/SiteTour";
 import tourDurations from "./site-tour/durations.json";
 import tourScript from "./site-tour/voiceover.json";
+import { GettingStarted } from "./getting-started/GettingStarted";
+import startDurations from "./getting-started/durations.json";
+import startScript from "./getting-started/voiceover.json";
 
 // One entry per video. `id` must match the folder under src/ and the "id" in
 // its voiceover.json - the voice, capture, shots and publish scripts find
@@ -20,6 +23,7 @@ const VIDEOS: { id: string; component: React.FC; script: VoiceoverScript; durati
   { id: "how-a-cache-works", component: HowACacheWorks, script: cacheScript, durations: cacheDurations },
   { id: "site-tour", component: SiteTour, script: tourScript, durations: tourDurations },
   { id: "reading-an-error", component: ReadingAnError, script: errorScript, durations: errorDurations },
+  { id: "getting-started", component: GettingStarted, script: startScript, durations: startDurations },
 ];
 
 // Everything the studio lists and `npm run publish` / `npm run still` can render.

@@ -1,0 +1,80 @@
+{
+  "id": "getting-started",
+  "scenes": [
+    {
+      "key": "hook",
+      "text": "This video shows how to make an explainer video with this project. You describe the video to Claude Code, and it writes the words and builds the pictures. Everything else runs on your own computer. There are three steps: voice it, make the video, and watch it."
+    },
+    {
+      "key": "kinds",
+      "text": "First, what it can make. It can show a real website, with a cursor that clicks and arrows that point at buttons. It can explain an idea with icons, labels, and shapes. And it can draw a terminal, some code, or a chat."
+    },
+    {
+      "key": "local",
+      "text": "The voice comes from a model on your computer, so there is no account to sign up for. Every tool it uses is open source. Your videos stay on your machine."
+    },
+    {
+      "key": "start",
+      "text": "To begin, run N P M start in the terminal. The dashboard opens in your browser. It lists your videos, and next to each one, what to do next.",
+      "caption": "To begin, run npm start in the terminal. The dashboard opens in your browser. It lists your videos, and next to each one, what to do next."
+    },
+    {
+      "key": "ask",
+      "text": "To start a new video, copy an example request from the home page into Claude Code. Change the words in brackets to your own topic. Claude Code writes the script and voices it."
+    },
+    {
+      "key": "ch1",
+      "text": "Step one: the voice."
+    },
+    {
+      "key": "voice",
+      "text": "Each scene of the script is a card with its words. Change a sentence, and press Save. Only the scenes you changed are voiced again."
+    },
+    {
+      "key": "listen",
+      "text": "Press play on a scene to hear it. Listen now, while the words are still easy to change. You can also pick a different voice and speed."
+    },
+    {
+      "key": "voicefile",
+      "text": "You can also change the words in a code editor. Open the voiceover file of your video. Each scene has a key and its text. Change the text, and run N P M run voice. It voices only the scenes that changed.",
+      "caption": "You can also change the words in a code editor. Open the voiceover file of your video. Each scene has a key and its text. Change the text, and run npm run voice. It voices only the scenes that changed."
+    },
+    {
+      "key": "ch2",
+      "text": "Step two: the video."
+    },
+    {
+      "key": "pictures",
+      "text": "A new scene only shows its words. To give it a picture, copy an example request into Claude Code. There is one for every scene at once, one for a website, and one for a terminal."
+    },
+    {
+      "key": "website",
+      "text": "For a website, give Claude Code the address. It takes screenshots and writes down where every button is. Then the cursor and the arrows land in the right place."
+    },
+    {
+      "key": "byhand",
+      "text": "You can also change the pictures yourself, without Claude Code. Open the video's file in your code editor. Each scene is a small React component, named after its key. Run N P M run studio, and it plays each change when you save.",
+      "caption": "You can also change the pictures yourself, without Claude Code. Open the video's file in your code editor. Each scene is a small React component, named after its key. Run npm run studio, and it plays each change when you save."
+    },
+    {
+      "key": "tweaks",
+      "text": "To move a label, change its position numbers. To change what it says, edit its text. To change when it appears, pick a different phrase from that scene's words. Colors come from one shared list, so every video keeps the same look."
+    },
+    {
+      "key": "render",
+      "text": "When every scene has a picture, press Render. It voices what changed, checks the layout, and draws every frame. If text runs off the screen, it tells you, with a request that fixes it."
+    },
+    {
+      "key": "ch3",
+      "text": "Step three: watch it."
+    },
+    {
+      "key": "show",
+      "text": "The finished video plays on the Watch page. Download it, and share it anywhere. If you change a scene later, render it again."
+    },
+    {
+      "key": "closing",
+      "text": "Voice, video, watch. That's how to make a video here. The docs folder has the details."
+    }
+  ]
+}

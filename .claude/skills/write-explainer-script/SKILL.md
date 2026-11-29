@@ -1,0 +1,69 @@
+---
+name: write-explainer-script
+description: Turn a topic, product or task into a narrated explainer video script - short (30-90 s) or long and chaptered (2-15 min) - as a scene-by-scene Markdown script plus the src/<id>/voiceover.json the voice script reads. Use when the user wants a new explainer, tutorial or product-tour video, wants to change what an existing video says, or asks for a script/narration/voiceover.
+---
+
+# Write an explainer script
+
+The script drives everything: the voice is generated from it and every
+animation is timed off its sentences. Read `docs/writing-scripts.md` and
+`docs/style-guide.md` before writing - they are the rules.
+
+## Steps
+
+1. **Pin down the one idea and the length.** Ask the user (only if it isn't
+   already clear) who the viewer is, what they must know or be able to do
+   after watching, and roughly how long. Write the one-sentence Summary.
+   If they gave a website, capture a probe and read its element list (see
+   the `capture-screens` skill) before writing, so the narration uses the
+   real names of buttons, fields and pages.
+
+2. **Plan the structure.**
+   - Short (30-90 s): 4-8 scenes, one idea each.
+   - Long (2-15 min): 3-7 chapters of 2-8 scenes. The hook names the
+     chapters; each chapter opens with a chapter-card scene whose narration
+     only names it ("Part two: where it happened."); end with a recap.
+   - The first scene states the topic in its first sentence (the
+     `TaskBanner`). The last scene is the closing card.
+   - Give each scene a short `key` (`hook`, `ch1`, `search`, `closing`).
+
+3. **Write the narration.**
+   - ~150 words per minute. Count as you go.
+   - Short sentences, plain English, second person, present tense.
+   - Every sentence names something that can be drawn or pointed at. If you
+     can't say what the picture is for a sentence, rewrite it.
+   - For tours and tutorials, narrate the actions: "click New task", "type
+     in the search box", "the card appears".
+   - No hype words, jokes, rhetorical questions, abbreviations the voice
+     will misread, or symbols. Numbers that are read aloud as words.
+   - Each sentence you'll trigger an animation on contains a phrase that
+     appears only once in that scene (for `phraseAt`).
+   - Scenes under ~20 seconds.
+
+4. **Write the Visual line for each scene**: what's on screen (shapes and
+   icons, a captured page, or a drawn editor/terminal), what moves or gets a
+   callout, and on which words. Keep a stable layout across scenes.
+
+5. **Write "Don't show"**: what would mislead, date the video, or expose
+   real data.
+
+6. **Count and check.** Word count -> estimated length. Run the checklist
+   at the end of `docs/writing-scripts.md`.
+
+7. **Save.**
+   - The Markdown script at `scripts/<id>.md` (or where the user asks).
+   - `src/<id>/voiceover.json`:
+     `{ "id": "<id>", "scenes": [{ "key": "...", "text": "..." }, ...] }`.
+     Add `"caption"` only for words spelled differently for the voice.
+
+8. **Show the user the full transcript and the estimated length, and stop.**
+   Don't build the video until they approve the wording - changing words
+   after the animation exists means re-timing it. Then hand off to
+   `capture-screens` (if it shows a website) and `make-explainer-video`.
+
+## Changing an existing script
+
+Edit `src/<id>/voiceover.json`. Then search the video's `.tsx` and
+`shots.json` for phrases (`phraseAt(` / `P(` calls) - if a phrase changed or
+disappeared, update it (`phraseAt` throws otherwise). Re-voice with
+`npm run voice -- <id>` (or `--only <key>` for one scene).

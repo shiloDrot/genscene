@@ -1,0 +1,24 @@
+name: Bug report
+description: Something doesn't work as the docs say it should.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Command and output
+      description: The command you ran (e.g. `npm run publish -- my-video`) and what it printed.
+      render: text
+  - type: input
+    id: env
+    attributes:
+      label: OS, Node version, browser
+      placeholder: Windows 11, Node 22.3, Chrome 131
+    validations:
+      required: true

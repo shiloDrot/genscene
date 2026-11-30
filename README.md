@@ -94,6 +94,7 @@ The examples:
 | `site-tour` | a product tour of a (bundled demo) website, from real screenshots | 25 s |
 | `reading-an-error` | a chaptered tutorial with a drawn terminal and code editor | 57 s |
 | `editing-by-hand` | how to change a video by hand: the words, the scene code, timing, colours, check and render (script in `scripts/editing-by-hand.md`) | ~2.5 min |
+| `building-a-scene` | how to build a scene's picture in code: the stage and positions, text, icons, cards, chips, arrows, colours, timing with `phraseAt` / `pop` / `ramp`, the scenes list, and moving, adding and removing pieces (script in `scripts/building-a-scene.md`) | ~3 min |
 | `getting-started` | what this repo makes, and how to make a video in the dashboard: voice, video, watch (script in `scripts/getting-started.md`) | ~3 min |
 
 Voice them all with `npm run voice -- <id>` before previewing. `site-tour`

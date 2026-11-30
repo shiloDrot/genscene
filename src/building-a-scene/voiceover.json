@@ -1,0 +1,25 @@
+{
+  "id": "building-a-scene",
+  "title": "Build the pictures of a video",
+  "scenes": [
+    { "key": "hook", "text": "This video shows how to build the pictures of a video yourself, one piece at a time. There are three parts: put pieces on the stage, make them appear on time, then add the scene to the video and change it." },
+    { "key": "ch1", "text": "Part one: the stage." },
+    { "key": "scene", "text": "Each scene is a small React component in the video file. It returns a Stage, an empty canvas nineteen twenty pixels wide and nine hundred tall. Every piece you add goes inside the Stage." },
+    { "key": "coords", "text": "Every piece has a position. X counts pixels from the left edge, and y counts pixels from the top. Zero, zero is the top left corner, and the middle is nine sixty across." },
+    { "key": "text", "text": "To add words, write a Text with an x, a y and a size. Anchor center puts the middle of the words on x. Keep the size at twenty eight or more, so it stays easy to read." },
+    { "key": "icons", "text": "To add a picture, use an icon, like Server, Person or Cloud. Put it in a box with a left and a top, and give it a size. The icon gallery in the studio shows every icon." },
+    { "key": "shapes", "text": "For a box, use a Card. For a short label in a pill, use a Chip. For an arrow, use Arrow, and turn it with its angle." },
+    { "key": "colors", "text": "Colors come from one shared list, called C. Accent is for the thing in focus, good is green, and bad is red. Never type a color of your own." },
+    { "key": "ch2", "text": "Part two: the timing." },
+    { "key": "frames", "text": "A video is thirty frames a second. Use current frame tells your scene which frame it is drawing. Every piece is drawn again on every frame.", "caption": "A video is thirty frames a second. useCurrentFrame tells your scene which frame it is drawing. Every piece is drawn again on every frame." },
+    { "key": "phrase", "text": "To show a piece when the narrator says a word, ask phrase at for that moment. Give it words from the scene, exactly as they are in the script. If you change the words, the timing follows by itself.", "caption": "To show a piece when the narrator says a word, ask phraseAt for that moment. Give it words from the scene, exactly as they are in the script. If you change the words, the timing follows by itself." },
+    { "key": "pop", "text": "Then set the piece's opacity with pop, the frame, and that moment. Pop fades it in with a small bounce. Ramp is a plain fade, from zero to one." },
+    { "key": "slide", "text": "Ramp can also move a piece. Multiply it by a distance and add it to x. The piece slides across when its phrase is spoken." },
+    { "key": "ch3", "text": "Part three: add it and change it." },
+    { "key": "map", "text": "At the bottom of the video file, the scenes list joins each key from the script to its component. Add your component there. The scene shows your picture instead of its words." },
+    { "key": "change", "text": "To move a piece, change its x and y. To make it bigger, raise its size. To remove it, delete its line. To add another, copy a line and change it." },
+    { "key": "studio", "text": "Keep the studio open next to your code editor. Each time you save, it shows the change. Page Up and Page Down jump between scenes, and the arrow keys step one frame." },
+    { "key": "check", "text": "Then run N P M run check. It finds text off the stage, pieces on top of each other, and text that is too small.", "caption": "Then run npm run check. It finds text off the stage, pieces on top of each other, and text that is too small." },
+    { "key": "closing", "text": "Stage, timing, scenes list. That's how to build the pictures of a video. The guide in the docs folder lists every piece." }
+  ]
+}

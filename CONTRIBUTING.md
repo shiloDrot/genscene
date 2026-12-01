@@ -1,6 +1,6 @@
-# Contributing to Code to Video
+# Contributing to GenScene
 
-Thanks for helping. Code to Video is MIT licensed and meant to be changed:
+Thanks for helping. GenScene is MIT licensed and meant to be changed:
 new icons, building blocks, example videos, engine fixes, docs, translations
 of the docs, other voices - all welcome. You don't need to ask before
 starting; for anything big, open an issue first so we can agree on the
@@ -15,7 +15,7 @@ You need Node 20+ and Chrome, Edge or Chromium (or
 
 ```bash
 git clone <your fork>
-cd code-to-video
+cd genscene
 npm install
 npm run voice -- how-a-cache-works   # first run downloads the ~330 MB voice model, once
 npm run studio                       # preview in the browser

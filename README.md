@@ -1,4 +1,4 @@
-# Code to Video
+# GenScene
 
 Calm, narrated explainer videos, written as code, with a fully open-source
 stack - an easy way to make and maintain videos that explain things.
@@ -202,7 +202,7 @@ works".
 
 ## Contributing
 
-Code to Video is open source and changes from anyone are welcome: a new
+GenScene is open source and changes from anyone are welcome: a new
 icon or building block, a new example video, a fix to the engine, better
 docs, another voice option. Start with [CONTRIBUTING.md](CONTRIBUTING.md) -
 it explains how the repo is laid out, the few rules that keep it working,

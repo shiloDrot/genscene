@@ -1,6 +1,6 @@
 # Security
 
-Code to Video runs entirely on your own machine. The parts that matter most
+GenScene runs entirely on your own machine. The parts that matter most
 for security are the local dashboard (`npm start`), which must only accept
 connections from this computer, and `npm run capture`, which opens the
 websites you configure in a headless browser.

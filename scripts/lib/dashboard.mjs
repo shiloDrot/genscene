@@ -527,7 +527,7 @@ const PAGE = `<!doctype html>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Code to Video</title>
+    <title>GenScene</title>
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="/node_modules/@fontsource/inter/400.css" />
     <link rel="stylesheet" href="/node_modules/@fontsource/inter/600.css" />

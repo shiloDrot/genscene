@@ -119,7 +119,7 @@ const App: React.FC = () => {
       <header style={{ position: "sticky", top: 0, zIndex: 5, background: UI.night, color: UI.nightInk, display: "flex", alignItems: "center", gap: 16, padding: "12px 28px" }}>
         <a href="#/" style={{ fontWeight: 700, fontSize: 17, letterSpacing: "-0.01em", color: "white", textDecoration: "none", display: "flex", alignItems: "center", gap: 10 }}>
           <Logo />
-          Code to Video
+          GenScene
         </a>
         {page === "v" && (
           <span style={{ color: UI.nightMuted }}>

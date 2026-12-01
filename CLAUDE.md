@@ -1,6 +1,6 @@
 # Working in this repo
 
-Code to Video: narrated explainer videos as code, fully open source: React scenes on a small
+GenScene: narrated explainer videos as code, fully open source: React scenes on a small
 in-repo engine (`src/engine/`, rendered in headless Chrome via
 `scripts/lib/engine.mjs`) + Kokoro via kokoro-js (local TTS voice) +
 Playwright (`playwright-core`, screenshots of websites).

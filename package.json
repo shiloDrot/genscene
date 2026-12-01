@@ -1,7 +1,7 @@
 {
-  "name": "code-to-video",
+  "name": "genscene",
   "version": "0.1.0",
-  "description": "Code to Video: narrated explainer videos as code, fully open source: React scenes rendered in headless Chrome, Kokoro (local, open-weight TTS) for the voice, drawn or captured app screens.",
+  "description": "GenScene: narrated explainer videos as code, fully open source: React scenes rendered in headless Chrome, Kokoro (local, open-weight TTS) for the voice, drawn or captured app screens.",
   "license": "MIT",
   "engines": {
     "node": ">=20"

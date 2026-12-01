@@ -1,5 +1,5 @@
 blank_issues_enabled: true
 contact_links:
   - name: How do I...?
-    url: https://github.com/OWNER/genscene/blob/main/docs/guide.md
+    url: https://github.com/shiloDrot/genscene/blob/main/docs/guide.md
     about: The complete guide covers every feature, step by step.

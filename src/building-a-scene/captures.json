@@ -1,0 +1,55 @@
+[
+  {
+    "name": "board",
+    "url": "examples/demo-site/index.html",
+    "width": 1200,
+    "height": 760,
+    "marks": {
+      "newButton": "#new",
+      "search": "input[type=search]",
+      "sort": "#sort",
+      "login": "#login",
+      "doing": "#doing"
+    }
+  },
+  {
+    "name": "added",
+    "url": "examples/demo-site/index.html",
+    "width": 1200,
+    "height": 760,
+    "actions": [{ "click": "#new" }],
+    "marks": { "newCard": "#newcard" }
+  },
+  {
+    "name": "menu",
+    "url": "examples/demo-site/index.html",
+    "width": 1200,
+    "height": 760,
+    "actions": [{ "click": "#sort" }],
+    "marks": { "list": "#sortlist", "due": "#due" }
+  },
+  {
+    "name": "sorted",
+    "url": "examples/demo-site/index.html",
+    "width": 1200,
+    "height": 760,
+    "actions": [{ "click": "#sort" }, { "click": "#due" }],
+    "marks": { "sort": "#sort" }
+  },
+  {
+    "name": "moved",
+    "url": "examples/demo-site/index.html",
+    "width": 1200,
+    "height": 760,
+    "actions": [{ "drag": ["#login", "#doing"] }],
+    "marks": { "login": "#login" }
+  },
+  {
+    "name": "full",
+    "url": "examples/demo-site/index.html",
+    "width": 1200,
+    "height": 760,
+    "fullPage": true,
+    "marks": { "activity": "#activity" }
+  }
+]

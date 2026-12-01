@@ -1,0 +1,13 @@
+{
+  "url": "examples/demo-site/index.html",
+  "width": 1200,
+  "height": 1237,
+  "marks": {
+    "activity": {
+      "x": 32,
+      "y": 728,
+      "w": 1136,
+      "h": 461
+    }
+  }
+}

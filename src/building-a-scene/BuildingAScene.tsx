@@ -28,19 +28,46 @@ import {
   Star,
   Warning,
 } from "../shared/icons";
-import { charW, CodeView, LineMark, mono, Rect, SCREEN, Terminal, TermLine, TITLE_H, typedBetween, Window } from "../shared/screen";
+import {
+  Callout,
+  Camera,
+  CaptureMeta,
+  charW,
+  CodeView,
+  contentRect,
+  Cursor,
+  Drag,
+  LineMark,
+  mono,
+  placeCapture,
+  Rect,
+  SCREEN,
+  Screenshot,
+  Terminal,
+  TermLine,
+  TITLE_H,
+  typedBetween,
+  Window,
+} from "../shared/screen";
 import { ChevronGap, StepChip, StepRow } from "../shared/steps";
 import { beats, C, lerp, phraseAt, pop, ramp } from "../shared/theme";
 import { Chip, Stage, TaskBanner } from "../shared/ui";
 import durations from "./durations.json";
 import script from "./voiceover.json";
+// Written by `npm run capture -- building-a-scene` from captures.json (the demo board in examples/demo-site/).
+import addedMeta from "../../public/screens/building-a-scene/added.json";
+import boardMeta from "../../public/screens/building-a-scene/board.json";
+import fullMeta from "../../public/screens/building-a-scene/full.json";
+import menuMeta from "../../public/screens/building-a-scene/menu.json";
+import movedMeta from "../../public/screens/building-a-scene/moved.json";
+import sortedMeta from "../../public/screens/building-a-scene/sorted.json";
 
 // How to build the pictures of a video yourself: a code editor on the left
 // and, on the right, a small copy of the stage that draws exactly what that
 // code says. Positions in the code are real stage pixels (1920 x 900); the
 // small stage is the real one scaled down. A made-up video, my-video.
 
-const STEPS = ["1. The stage", "2. The timing", "3. Add and change"];
+const STEPS = ["1. The stage", "2. The timing", "3. A website", "4. Add and change"];
 const L = SCREEN.light;
 const usePhrase = (text: string, voFrames: number) => (p: string) => phraseAt(text, p, voFrames);
 
@@ -128,16 +155,17 @@ const build = (f: number, spec: Ln[]) => {
   return { lines, idx };
 };
 
-const Editor: React.FC<{ f: number; lines: string[]; marks?: LineMark[]; saved?: number; title?: string; opacity?: number }> = ({
+const Editor: React.FC<{ f: number; lines: string[]; marks?: LineMark[]; saved?: number; title?: string; opacity?: number; rect?: Rect }> = ({
   f,
+  rect = EDITOR,
   lines,
   marks = [],
   saved = 0,
   title = "src/my-video/MyVideo.tsx",
   opacity = 1,
 }) => (
-  <Window rect={EDITOR} title={title} opacity={opacity}>
-    <CodeView area={{ x: 0, y: 0, w: EDITOR.w, h: EDITOR.h - TITLE_H }} lines={lines} frame={f} fontSize={CODE_FS} lineH={CODE_LH} marks={marks.filter((m) => m.line >= 0)} />
+  <Window rect={rect} title={title} opacity={opacity}>
+    <CodeView area={{ x: 0, y: 0, w: rect.w, h: rect.h - TITLE_H }} lines={lines} frame={f} fontSize={CODE_FS} lineH={CODE_LH} marks={marks.filter((m) => m.line >= 0)} />
     <div style={{ position: "absolute", right: 24, bottom: 20, opacity: saved }}>
       <Badge tone="good" label="Saved" />
     </div>
@@ -181,7 +209,7 @@ const Hook: React.FC<SceneProps> = ({ text, voFrames }) => {
   const P = usePhrase(text, voFrames);
   const [titleAt] = beats(text, voFrames);
   const piece = P("one piece at a time");
-  const stepAt = [P("put pieces on the stage"), P("make them appear on time"), P("add the scene to the video")];
+  const stepAt = [P("put pieces on the stage"), P("make them appear on time"), P("show a website"), P("add the scene to the video")];
   return (
     <Stage>
       <TaskBanner frame={f} at={titleAt}>
@@ -715,6 +743,436 @@ const Slide: React.FC<SceneProps> = ({ text, voFrames }) => {
   );
 };
 
+// ---------------------------------------------------------------- part three: a website
+
+// Code on the left, the demo board in a browser on the right. The browser
+// stays in the same place from "place" to "callout" (those scenes are joined).
+const SITE_ED: Rect = { x: 40, y: 110, w: 740, h: 720 };
+const WIN: Rect = { x: 810, y: 130, w: 1070, h: 726 };
+const AREA = contentRect(WIN);
+const INNER: Rect = { x: 0, y: 0, w: AREA.w, h: AREA.h };
+const URL_TEXT = "taskboard.example/board";
+const png = (name: string) => `screens/building-a-scene/${name}.png`;
+const board = placeCapture(boardMeta as CaptureMeta, AREA);
+const added = placeCapture(addedMeta as CaptureMeta, AREA);
+const menu = placeCapture(menuMeta as CaptureMeta, AREA);
+const sorted = placeCapture(sortedMeta as CaptureMeta, AREA);
+const moved = placeCapture(movedMeta as CaptureMeta, AREA);
+/** The full-page capture is taller than the window: this is how far it can scroll, in stage pixels. */
+const FULL_H = AREA.w * ((fullMeta as CaptureMeta).height / (fullMeta as CaptureMeta).width);
+const SCROLL = Math.round(FULL_H - AREA.h);
+
+/** The browser: the `img` capture, with each later capture in `then` cross-fading in at its frame. */
+const Site: React.FC<{ f: number; img?: string; then?: { img: string; at: number }[]; frame?: number; children?: React.ReactNode }> = ({
+  f,
+  img = "board",
+  then = [],
+  frame = 1,
+  children,
+}) => {
+  const content = (
+    <>
+      <Screenshot src={png(img)} rect={INNER} />
+      {then.map((t) => (
+        <Screenshot key={t.img} src={png(t.img)} rect={INNER} style={{ opacity: ramp(f, t.at, 8) }} />
+      ))}
+      {children}
+    </>
+  );
+  return (
+    <>
+      {/* Before the window frame comes in, the capture is shown as a bare picture in the same place. */}
+      {frame < 1 && (
+        <Box r={AREA} style={{ overflow: "hidden", boxShadow: "0 18px 50px rgba(31,35,40,0.22)" }}>
+          {content}
+        </Box>
+      )}
+      <Window rect={WIN} url={URL_TEXT} theme="light" opacity={frame}>
+        {content}
+      </Window>
+    </>
+  );
+};
+
+/** A short code panel on the left; `h` leaves room underneath when a scene needs it. */
+const SiteEditor: React.FC<{ f: number; spec: Ln[]; marks?: (idx: (id: string) => number) => LineMark[]; h?: number; title?: string; t?: number }> = ({
+  f,
+  spec,
+  marks,
+  h = SITE_ED.h,
+  title,
+  t = 1,
+}) => {
+  const { lines, idx } = build(f, spec);
+  return (
+    <SlideIn t={t} dx={-60} dy={0}>
+      <Editor f={f} lines={lines} rect={{ ...SITE_ED, h }} title={title} marks={marks ? marks(idx) : []} />
+    </SlideIn>
+  );
+};
+
+const CaptureScene: React.FC<SceneProps> = ({ text, voFrames }) => {
+  const f = useCurrentFrame();
+  const P = usePhrase(text, voFrames);
+  const [first] = beats(text, voFrames);
+  const address = P("the address");
+  const buttons = P("the buttons you will point at");
+  const run = P("Run N P M run capture");
+  const saved = P("saved as a picture");
+  const cmd = "npm run capture -- my-video";
+  const TERM: Rect = { x: SITE_ED.x, y: 620, w: SITE_ED.w, h: 220 };
+  const term: TermLine[] = [
+    { text: `$ ${typedBetween(cmd, f, run + 4, run + 4 + Math.round(cmd.length * 1.2))}` },
+    ...(f >= saved ? [{ text: "saved screens/my-video/board.png", tone: "good" as const }] : []),
+  ];
+  const show = pop(f, saved + 4);
+  return (
+    <Stage>
+      <StepRow steps={STEPS} current={2} />
+      <SiteEditor
+        f={f}
+        t={pop(f, first - 4)}
+        h={490}
+        title="src/my-video/captures.json"
+        spec={[
+          { s: "[" },
+          { s: "  {" },
+          { s: '    "name": "board",' },
+          { s: '    "url": "examples/demo-site/index.html",', id: "url" },
+          { s: '    "marks": {' },
+          { s: '      "newButton": "#new",', id: "m1" },
+          { s: '      "search": "input[type=search]"', id: "m2" },
+          { s: "    }" },
+          { s: "  }" },
+          { s: "]" },
+        ]}
+        marks={(idx) => [
+          { line: idx("url"), tone: "info", at: address, until: buttons - 2 },
+          { line: idx("m1"), tone: "info", at: buttons },
+          { line: idx("m2"), tone: "info", at: buttons },
+        ]}
+      />
+      <SlideIn t={pop(f, run - 4)}>
+        <Window rect={TERM} title="Terminal">
+          <Terminal area={{ x: 0, y: 0, w: TERM.w, h: TERM.h - TITLE_H }} lines={term} caret fontSize={26} lineH={44} />
+        </Window>
+      </SlideIn>
+      <div style={{ opacity: show, transform: `translateY(${(1 - show) * 40}px)` }}>
+        <Site f={f} frame={0} />
+      </div>
+    </Stage>
+  );
+};
+
+const Place: React.FC<SceneProps> = ({ text, voFrames }) => {
+  const f = useCurrentFrame();
+  const P = usePhrase(text, voFrames);
+  const win = P("inside a Window");
+  const place = P("place capture tells you");
+  const hit = P("the cursor and the labels");
+  const btn = board.mark("newButton");
+  return (
+    <Stage>
+      <StepRow steps={STEPS} current={2} />
+      <SiteEditor
+        f={f}
+        spec={[
+          { s: '<Window rect={WIN} url="taskboard.example">', at: win, id: "w" },
+          { s: "  <Screenshot rect={inner}", at: win + 6 },
+          { s: '    src="screens/my-video/board.png" />', at: win + 10 },
+          { s: "</Window>", at: win + 14 },
+          { s: "", at: place },
+          { s: "const board = placeCapture(meta, AREA);", at: place, id: "p" },
+          { s: 'board.mark("newButton")', at: place + 10, id: "m" },
+        ]}
+        marks={(idx) => [
+          { line: idx("w"), tone: "info", at: win + 4, until: place - 2 },
+          { line: idx("p"), tone: "info", at: place + 4, until: hit - 2 },
+          { line: idx("m"), tone: "good", at: hit },
+        ]}
+      />
+      <Site f={f} frame={ramp(f, win + 4, 12)} />
+      <Box
+        r={{ x: btn.x - 8, y: btn.y - 8, w: btn.w + 16, h: btn.h + 16 }}
+        style={{ border: `4px dashed ${C.accent}`, borderRadius: 10, opacity: pop(f, place + 14), transform: `scale(${lerp(1.4, 1, ramp(f, place + 14, 10))})` }}
+      />
+      <Cursor f={f} path={[{ at: hit - 20, x: AREA.x + 500, y: AREA.y + 420 }, { at: hit + 6, ...board.markCenter("newButton") }]} />
+      <Callout f={f} at={P("hit the real thing")} rect={btn} ring={false} label="New task" side="below" />
+    </Stage>
+  );
+};
+
+const Click: React.FC<SceneProps> = ({ text, voFrames }) => {
+  const f = useCurrentFrame();
+  const P = usePhrase(text, voFrames);
+  const path = P("a path of points");
+  const click = P("a ripple shows the click") + 4;
+  const fade = P("fade in a picture") + 6;
+  return (
+    <Stage>
+      <StepRow steps={STEPS} current={2} />
+      <SiteEditor
+        f={f}
+        spec={[
+          { s: "<Cursor f={f}", at: path - 6 },
+          { s: "  path={[", at: path - 2 },
+          { s: "    { at: 0, x: 600, y: 400 },", at: path + 2, id: "p1" },
+          { s: "    { at: click,", at: path + 8, id: "p2" },
+          { s: '      ...board.markCenter("newButton") },', at: path + 10 },
+          { s: "  ]}", at: path + 14 },
+          { s: "  clicks={[click]} />", at: click - 14, id: "k" },
+          { s: "", at: fade - 6 },
+          { s: "<Screenshot src={addedPng} rect={inner}", at: fade - 6 },
+          { s: "  style={{ opacity: ramp(f, click, 8) }} />", at: fade - 2, id: "s2" },
+        ]}
+        marks={(idx) => [
+          { line: idx("p1"), tone: "info", at: path + 4, until: click - 16 },
+          { line: idx("p2"), tone: "info", at: path + 10, until: click - 16 },
+          { line: idx("k"), tone: "good", at: click - 10, until: fade - 8 },
+          { line: idx("s2"), tone: "good", at: fade + 2 },
+        ]}
+      />
+      <Site f={f} then={[{ img: "added", at: fade }]} />
+      <Cursor f={f} path={[{ at: path, x: AREA.x + 500, y: AREA.y + 420 }, { at: click - 6, ...board.markCenter("newButton") }]} clicks={[click]} />
+      <Callout f={f} at={fade + 10} rect={added.mark("newCard")} label="New card" side="right" />
+    </Stage>
+  );
+};
+
+const Dropdown: React.FC<SceneProps> = ({ text, voFrames }) => {
+  const f = useCurrentFrame();
+  const P = usePhrase(text, voFrames);
+  const [first] = beats(text, voFrames);
+  const states = P("closed and open");
+  const clickMenu = P("Click the menu") + 8;
+  const open = P("the open picture");
+  const clickOption = P("click an option") + 10;
+  return (
+    <Stage>
+      <StepRow steps={STEPS} current={2} />
+      <SiteEditor
+        f={f}
+        spec={[
+          { s: "// captures.json", at: first },
+          { s: '{ "name": "board" },', at: first + 4 },
+          { s: '{ "name": "menu",', at: states },
+          { s: '  "actions": [{ "click": "#sort" }] },', at: states + 4, id: "m2" },
+          { s: "", at: open - 4 },
+          { s: "// MyVideo.tsx", at: open - 4 },
+          { s: "<Screenshot src={menuPng} rect={inner}", at: open - 2 },
+          { s: "  style={{ opacity: ramp(f, open, 8) }} />", at: open + 2, id: "s2" },
+        ]}
+        marks={(idx) => [
+          { line: idx("m2"), tone: "info", at: states + 8, until: open - 6 },
+          { line: idx("s2"), tone: "good", at: open + 6 },
+        ]}
+      />
+      <Site
+        f={f}
+        then={[
+          { img: "menu", at: open },
+          { img: "sorted", at: clickOption + 6 },
+        ]}
+      />
+      <Cursor
+        f={f}
+        path={[
+          { at: first, x: AREA.x + 500, y: AREA.y + 420 },
+          { at: clickMenu - 4, ...board.markCenter("sort") },
+          { at: clickOption - 14, ...board.markCenter("sort") },
+          { at: clickOption - 4, ...menu.markCenter("due") },
+        ]}
+        clicks={[clickMenu, clickOption]}
+      />
+      <Callout f={f} at={clickOption + 14} rect={sorted.mark("sort")} label="Due date picked" side="below" />
+    </Stage>
+  );
+};
+
+const DragScene: React.FC<SceneProps> = ({ text, voFrames }) => {
+  const f = useCurrentFrame();
+  const P = usePhrase(text, voFrames);
+  const [first] = beats(text, voFrames);
+  const both = P("before and after");
+  const press = P("lifts the card");
+  const drop = P("drops it into the second") + 4;
+  return (
+    <Stage>
+      <StepRow steps={STEPS} current={2} />
+      <SiteEditor
+        f={f}
+        spec={[
+          { s: "// captures.json", at: first },
+          { s: '{ "name": "moved", "actions": [', at: both },
+          { s: '  { "drag": ["#login", "#doing"] }] },', at: both + 4, id: "c2" },
+          { s: "", at: press - 6 },
+          { s: "// MyVideo.tsx", at: press - 6 },
+          { s: "<Drag f={f} area={AREA}", at: press - 4 },
+          { s: "  before={boardPng} after={movedPng}", at: press - 2 },
+          { s: '  from={board.mark("login")}', at: press, id: "d2" },
+          { s: '  to={moved.mark("login")}', at: press + 2, id: "d3" },
+          { s: "  at={press} until={drop} />", at: press + 4 },
+        ]}
+        marks={(idx) => [
+          { line: idx("c2"), tone: "info", at: both + 8, until: press - 8 },
+          { line: idx("d2"), tone: "info", at: press + 8, until: drop - 2 },
+          { line: idx("d3"), tone: "good", at: drop },
+        ]}
+      />
+      <Site f={f} then={[{ img: "moved", at: drop }]} />
+      <Drag f={f} area={AREA} before={png("board")} after={png("moved")} from={board.mark("login")} to={moved.mark("login")} at={press} until={drop} />
+      <Cursor
+        f={f}
+        path={[
+          { at: first, x: AREA.x + 600, y: AREA.y + 520 },
+          { at: press - 4, ...board.markCenter("login") },
+          { at: press, ...board.markCenter("login") },
+          { at: drop, ...moved.markCenter("login") },
+        ]}
+        down={[[press, drop]]}
+      />
+    </Stage>
+  );
+};
+
+const Zoom: React.FC<SceneProps> = ({ text, voFrames }) => {
+  const f = useCurrentFrame();
+  const P = usePhrase(text, voFrames);
+  const cam = P("inside a Camera");
+  const shot = P("a shot with a moment");
+  const zoomIn = P("the view moves in") - 6;
+  const zoomOut = P("zooms back out") - 4;
+  // The zoomed view fills the stage, so the code steps aside while it's zoomed in.
+  const codeShown = Math.min(1, 1 - ramp(f, zoomIn - 8, 8) + ramp(f, zoomOut + 18, 10));
+  return (
+    <Stage>
+      <StepRow steps={STEPS} current={2} />
+      <SiteEditor
+        f={f}
+        t={codeShown}
+        spec={[
+          { s: "<Camera f={f} shots={[", at: cam, id: "c" },
+          { s: '  { at: zoom, rect: board.mark("search") },', at: shot, id: "in" },
+          { s: "  { at: back },", at: shot + 6, id: "out" },
+          { s: "]}>", at: cam + 4 },
+          { s: "  <Window ...>", at: cam + 6 },
+          { s: "    <Screenshot ... />", at: cam + 8 },
+          { s: "  </Window>", at: cam + 10 },
+          { s: "</Camera>", at: cam + 12 },
+        ]}
+        marks={(idx) => [
+          { line: idx("c"), tone: "info", at: cam + 4, until: shot - 2 },
+          { line: idx("in"), tone: "info", at: shot + 4, until: zoomOut },
+          { line: idx("out"), tone: "good", at: zoomOut },
+        ]}
+      />
+      <Camera f={f} shots={[{ at: zoomIn, rect: board.mark("search"), margin: 260 }, { at: zoomOut }]}>
+        <Site f={f} />
+        <Callout f={f} at={zoomIn + 20} until={zoomOut} rect={board.mark("search")} />
+      </Camera>
+    </Stage>
+  );
+};
+
+const Scroll: React.FC<SceneProps> = ({ text, voFrames }) => {
+  const f = useCurrentFrame();
+  const P = usePhrase(text, voFrames);
+  const whole = P("the whole page");
+  const slide = P("slide the picture up");
+  const past = P("moves past") - 10;
+  const t = ramp(f, past, 40);
+  const y = -SCROLL * t;
+  // A small map of the whole page under the code, with the part the window shows outlined.
+  const MAP: Rect = { x: 280, y: 560, w: 260, h: 260 * ((fullMeta as CaptureMeta).height / (fullMeta as CaptureMeta).width) };
+  const view = (AREA.h / FULL_H) * MAP.h;
+  return (
+    <Stage>
+      <StepRow steps={STEPS} current={2} />
+      <SiteEditor
+        f={f}
+        h={420}
+        spec={[
+          { s: "// captures.json", at: whole - 6 },
+          { s: '{ "name": "full", "fullPage": true },', at: whole - 2, id: "full" },
+          { s: "", at: slide },
+          { s: "// MyVideo.tsx", at: slide },
+          { s: `const y = -${SCROLL} * ramp(f, at, 40);`, at: slide + 2, id: "y" },
+          { s: "<Screenshot src={fullPng}", at: slide + 6 },
+          { s: "  rect={{ ...inner, y, h: fullH }} />", at: slide + 8 },
+        ]}
+        marks={(idx) => [
+          { line: idx("full"), tone: "info", at: whole + 4, until: slide - 2 },
+          { line: idx("y"), tone: "good", at: past },
+        ]}
+      />
+      <div style={{ opacity: pop(f, whole + 6) }}>
+        <Box r={MAP} style={{ overflow: "hidden", border: `3px solid ${C.line}`, borderRadius: 6 }}>
+          <Screenshot src={png("full")} rect={{ x: 0, y: 0, w: MAP.w - 6, h: MAP.h - 6 }} />
+        </Box>
+        <Box r={{ x: MAP.x - 6, y: MAP.y - 6 + (MAP.h - view) * t, w: MAP.w + 12, h: view + 12 }} style={{ border: `5px solid ${C.accent}`, borderRadius: 8 }} />
+      </div>
+      <Window rect={WIN} url={URL_TEXT} theme="light">
+        {/* The page area crops the tall picture, so it never slides over the address bar. */}
+        <Box r={INNER} style={{ overflow: "hidden" }}>
+          <Screenshot src={png("board")} rect={INNER} style={{ opacity: f < slide ? 1 : 0 }} />
+          <Screenshot src={png("full")} rect={{ x: 0, y, w: AREA.w, h: FULL_H }} style={{ opacity: f < slide ? 0 : 1 }} />
+        </Box>
+        <div
+          style={{
+            position: "absolute",
+            right: 6,
+            top: 8 + (AREA.h - 16) * (1 - AREA.h / FULL_H) * t,
+            width: 10,
+            height: (AREA.h - 16) * (AREA.h / FULL_H),
+            borderRadius: 5,
+            background: L.muted,
+            opacity: 0.6 * ramp(f, past - 6, 6),
+          }}
+        />
+      </Window>
+    </Stage>
+  );
+};
+
+const CalloutScene: React.FC<SceneProps> = ({ text, voFrames }) => {
+  const f = useCurrentFrame();
+  const P = usePhrase(text, voFrames);
+  const use = P("use a Callout");
+  const ring = P("a ring around a button");
+  const label = P("a short label");
+  const second = P("one at a time") + 10;
+  const txt = P("use a Text");
+  return (
+    <Stage>
+      <StepRow steps={STEPS} current={2} />
+      <SiteEditor
+        f={f}
+        h={440}
+        spec={[
+          { s: "<Callout f={f} at={at}", at: use },
+          { s: '  rect={board.mark("search")}', at: ring - 4, id: "r" },
+          { s: '  label="Search" />', at: label - 2, id: "l" },
+          { s: "", at: txt },
+          { s: "<Text x={410} y={700} size={56}", at: txt, id: "t" },
+          { s: '  anchor="center">Plan the week</Text>', at: txt + 4 },
+        ]}
+        marks={(idx) => [
+          { line: idx("r"), tone: "info", at: ring, until: label - 4 },
+          { line: idx("l"), tone: "info", at: label + 2, until: txt - 2 },
+          { line: idx("t"), tone: "good", at: txt + 6 },
+        ]}
+      />
+      <Site f={f} />
+      <Callout f={f} at={ring} until={second} rect={board.mark("search")} />
+      <Callout f={f} at={label} until={second} rect={board.mark("search")} ring={false} label="Search" side="below" />
+      <Callout f={f} at={second + 8} rect={board.mark("newButton")} label="New task" side="below" />
+      <At x={410} y={700} center={1} opacity={pop(f, txt + 10)}>
+        <Label size={56}>Plan the week</Label>
+      </At>
+    </Stage>
+  );
+};
+
 // ---------------------------------------------------------------- 15-18. add it and change it
 
 const JSON_WIN: Rect = { x: 1060, y: 110, w: 800, h: 250 };
@@ -742,7 +1200,7 @@ const MapScene: React.FC<SceneProps> = ({ text, voFrames }) => {
   const picture = ramp(f, instead, 10);
   return (
     <Stage>
-      <StepRow steps={STEPS} current={2} />
+      <StepRow steps={STEPS} current={3} />
       <SlideIn t={pop(f, first - 6)} dx={-60} dy={0}>
         <Editor
           f={f}
@@ -843,7 +1301,7 @@ const Change: React.FC<SceneProps> = ({ text, voFrames }) => {
   const { lines, idx } = changeCode(f, a);
   return (
     <Stage>
-      <StepRow steps={STEPS} current={2} />
+      <StepRow steps={STEPS} current={3} />
       <Editor
         f={f}
         lines={lines}
@@ -894,7 +1352,7 @@ const StudioScene: React.FC<SceneProps> = ({ text, voFrames }) => {
   const TRACK = { x: 20, y: 410, w: 760 };
   return (
     <Stage>
-      <StepRow steps={STEPS} current={2} />
+      <StepRow steps={STEPS} current={3} />
       <Editor f={f} lines={lines} saved={f >= save ? Math.max(0.7, flashAt(f, [save])) : 0} />
       <SlideIn t={pop(f, first - 4)} dx={60} dy={0}>
         <Window rect={STUDIO} title="Studio: my-video" theme="light">
@@ -937,7 +1395,7 @@ const Check: React.FC<SceneProps> = ({ text, voFrames }) => {
   const lines: TermLine[] = [{ text: `$ ${typedBetween(cmd, f, run + 4, run + 4 + Math.round(cmd.length * 1.2))}` }, ...problems.filter((p) => f >= p.at).map((p) => ({ text: p.text, tone: "bad" as const }))];
   return (
     <Stage>
-      <StepRow steps={STEPS} current={2} />
+      <StepRow steps={STEPS} current={3} />
       <SlideIn t={pop(f, run - 4)}>
         <Window rect={CHECK_TERM} title="Terminal">
           <Terminal area={{ x: 0, y: 0, w: CHECK_TERM.w, h: CHECK_TERM.h - TITLE_H }} lines={lines} caret fontSize={32} lineH={56} />
@@ -952,7 +1410,7 @@ const Check: React.FC<SceneProps> = ({ text, voFrames }) => {
 const Closing: React.FC<SceneProps> = ({ text, voFrames }) => {
   const f = useCurrentFrame();
   const P = usePhrase(text, voFrames);
-  const on = [P("Stage,"), P("timing,"), P("scenes list.")];
+  const on = [P("Stage,"), P("timing,"), P("screenshots,"), P("scenes list.")];
   const card = P("That's how");
   return (
     <Stage>
@@ -971,13 +1429,13 @@ const Closing: React.FC<SceneProps> = ({ text, voFrames }) => {
   );
 };
 
-const chapter = (n: number, title: string): React.FC<SceneProps> => () => <ChapterCard n={n} total={3} title={title} />;
+const chapter = (n: number, title: string): React.FC<SceneProps> => () => <ChapterCard n={n} total={4} title={title} />;
 
 export const BuildingAScene: React.FC = () => (
   <ExplainerVideo
     script={script}
     durations={durations}
-    joined={["coords", "text", "icons", "shapes", "colors", "phrase", "pop", "slide", "studio"]}
+    joined={["coords", "text", "icons", "shapes", "colors", "phrase", "pop", "slide", "place", "click", "dropdown", "drag", "zoom", "scroll", "callout", "studio"]}
     scenes={{
       hook: Hook,
       ch1: chapter(1, "The stage"),
@@ -992,7 +1450,16 @@ export const BuildingAScene: React.FC = () => (
       phrase: PhraseScene,
       pop: PopScene,
       slide: Slide,
-      ch3: chapter(3, "Add it and change it"),
+      chsite: chapter(3, "A website"),
+      capture: CaptureScene,
+      place: Place,
+      click: Click,
+      dropdown: Dropdown,
+      drag: DragScene,
+      zoom: Zoom,
+      scroll: Scroll,
+      callout: CalloutScene,
+      ch3: chapter(4, "Add it and change it"),
       map: MapScene,
       change: Change,
       studio: StudioScene,

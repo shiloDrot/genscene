@@ -10,5 +10,6 @@ export * from "./Chat";
 export * from "./overlays";
 export * from "./Camera";
 export * from "./Screenshot";
+export * from "./Drag";
 export * from "./typing";
 export * from "./captured";

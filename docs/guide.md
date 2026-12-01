@@ -487,8 +487,8 @@ per state you'll show:
 ```
 
 - `marks` - the things the narration points at. Their positions are recorded.
-- `actions` - `click`, `fill`, `press`, `hover`, `waitFor`, `scroll`,
-  `goto`, `wait` - to reach the state.
+- `actions` - `click`, `fill`, `press`, `hover`, `drag`, `waitFor`,
+  `scroll`, `goto`, `wait` - to reach the state.
 - `hide` - cookie banners, chat widgets, anything personal.
 - Also: `fullPage`, `colorScheme: "dark"`, `scale` (default 2, keeps zoom
   sharp), `css`.
@@ -531,7 +531,10 @@ const board = placeCapture(boardMeta as CaptureMeta, AREA);
   `side="above" | "below" | "left" | "right"`; `ring={false}` for a label
   alone.
 - `Cursor` - moves through frame-keyed points, with a ripple on each frame
-  in `clicks`. Move it first, click on the spoken word.
+  in `clicks`. Move it first, click on the spoken word. `down={[[a, b]]}`
+  holds the button, for a drag.
+- `Drag` - drags an element from one capture to another; dropdowns,
+  dragging and scrolling are in `docs/screens.md`.
 - `Camera` - zooms onto a rect; a shot without `rect` zooms back out. Put
   the window **and** its overlays inside, so they move together.
 - **A click that changes the page:** capture both states and fade the second

@@ -1,5 +1,5 @@
 {
-  "hook": 12.78,
+  "hook": 13.7,
   "ch1": 1.88,
   "scene": 12.88,
   "coords": 12.13,
@@ -12,10 +12,19 @@
   "phrase": 12.55,
   "pop": 9.75,
   "slide": 8.18,
-  "ch3": 2.45,
+  "chsite": 2.08,
+  "capture": 11.9,
+  "place": 9.18,
+  "click": 11.93,
+  "dropdown": 9.13,
+  "drag": 9.6,
+  "zoom": 10.1,
+  "scroll": 9.05,
+  "callout": 13.35,
+  "ch3": 2.42,
   "map": 10.65,
   "change": 10.18,
   "studio": 11.3,
   "check": 8.1,
-  "closing": 7.93
+  "closing": 8.78
 }

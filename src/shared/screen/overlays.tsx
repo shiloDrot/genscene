@@ -4,9 +4,16 @@ import { CALLOUT, Rect } from "./palette";
 
 /**
  * Mouse pointer moving through `path` (frame-keyed points, stage pixels),
- * eased between points, with a ripple at each frame in `clicks`.
+ * eased between points, with a ripple at each frame in `clicks`. While `f`
+ * is inside one of the `down` ranges ([press, release]) the button is held:
+ * the pointer shrinks a little and a ring stays under it - use it for drags.
  */
-export const Cursor: React.FC<{ f: number; path: { at: number; x: number; y: number }[]; clicks?: number[] }> = ({ f, path, clicks = [] }) => {
+export const Cursor: React.FC<{ f: number; path: { at: number; x: number; y: number }[]; clicks?: number[]; down?: [number, number][] }> = ({
+  f,
+  path,
+  clicks = [],
+  down = [],
+}) => {
   if (!path.length) return null;
   let x = path[0].x;
   let y = path[0].y;
@@ -24,8 +31,12 @@ export const Cursor: React.FC<{ f: number; path: { at: number; x: number; y: num
     } else break;
   }
   const opacity = ramp(f, path[0].at - 8, 8);
+  const held = Math.max(0, ...down.map(([a, b]) => Math.min(ramp(f, a, 4), 1 - ramp(f, b, 4))));
   return (
     <>
+      {held > 0 && (
+        <div style={{ position: "absolute", left: x - 22, top: y - 22, width: 44, height: 44, borderRadius: 99, border: `3px solid ${CALLOUT}`, opacity: held * opacity }} />
+      )}
       {clicks.map((c) => {
         const t = (f - c) / 14;
         if (t < 0 || t > 1) return null;
@@ -36,7 +47,7 @@ export const Cursor: React.FC<{ f: number; path: { at: number; x: number; y: num
           />
         );
       })}
-      <svg data-check="cursor" width={34} height={40} viewBox="0 0 17 20" style={{ position: "absolute", left: x - 3, top: y - 2, opacity, filter: "drop-shadow(0 2px 3px rgba(0,0,0,0.5))" }}>
+      <svg data-check="cursor" width={34} height={40} viewBox="0 0 17 20" style={{ position: "absolute", left: x - 3, top: y - 2, opacity, transform: `scale(${1 - 0.12 * held})`, transformOrigin: "3px 2px", filter: "drop-shadow(0 2px 3px rgba(0,0,0,0.5))" }}>
         <path d="M1 1 L1 16 L5 12.5 L8 19 L10.5 18 L7.6 11.6 L13 11.6 Z" fill="#fff" stroke="#000" strokeWidth={1.1} strokeLinejoin="round" />
       </svg>
     </>

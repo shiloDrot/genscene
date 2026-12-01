@@ -4,6 +4,7 @@
     "url": "examples/demo-site/index.html",
     "width": 1600,
     "height": 860,
+    "hide": ["#sortmenu", "#activity"],
     "marks": {
       "nav": "#nav",
       "todo": "#todo",
@@ -18,6 +19,7 @@
     "url": "examples/demo-site/index.html",
     "width": 1600,
     "height": 860,
+    "hide": ["#sortmenu", "#activity"],
     "actions": [{ "fill": ["input[type=search]", "docs"] }],
     "marks": { "search": "input[type=search]" }
   },
@@ -26,6 +28,7 @@
     "url": "examples/demo-site/index.html",
     "width": 1600,
     "height": 860,
+    "hide": ["#sortmenu", "#activity"],
     "actions": [{ "click": "#new" }],
     "marks": { "newCard": "#newcard", "newButton": "#new" }
   }

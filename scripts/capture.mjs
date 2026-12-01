@@ -32,6 +32,7 @@
 //       { "press": "Enter" },
 //       { "waitFor": ".dashboard" },
 //       { "hover": "#menu" },
+//       { "drag": [".card", "#done"] },        // drag the first element and drop it on the second
 //       { "scroll": 600 },
 //       { "wait": 500 }
 //     ],
@@ -183,6 +184,7 @@ try {
       else if (a.fill) await page.fill(a.fill[0], env(a.fill[1]));
       else if (a.press) await page.keyboard.press(a.press);
       else if (a.hover) await page.hover(a.hover);
+      else if (a.drag) await page.dragAndDrop(a.drag[0], a.drag[1]);
       else if (a.waitFor) await page.waitForSelector(a.waitFor);
       else if (a.scroll) await page.mouse.wheel(0, a.scroll);
       else if (a.goto) await page.goto(resolveUrl(a.goto), { waitUntil: "networkidle" });

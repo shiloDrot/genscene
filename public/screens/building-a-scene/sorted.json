@@ -1,0 +1,13 @@
+{
+  "url": "examples/demo-site/index.html",
+  "width": 1200,
+  "height": 760,
+  "marks": {
+    "sort": {
+      "x": 451,
+      "y": 11,
+      "w": 153,
+      "h": 42
+    }
+  }
+}

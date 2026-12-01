@@ -1,0 +1,19 @@
+{
+  "url": "examples/demo-site/index.html",
+  "width": 1200,
+  "height": 760,
+  "marks": {
+    "list": {
+      "x": 451,
+      "y": 57,
+      "w": 200,
+      "h": 134
+    },
+    "due": {
+      "x": 458,
+      "y": 144,
+      "w": 186,
+      "h": 40
+    }
+  }
+}

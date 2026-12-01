@@ -54,8 +54,9 @@ Create `src/<id>/captures.json`:
 - `width` / `height` - the browser viewport. Keep the 16:9-ish shape of the
   window you'll show (1600x860 fits the example's browser frame).
 - `actions` - get the page into the state you want: `click`, `fill`,
-  `press`, `hover`, `waitFor`, `scroll`, `goto`, `wait`. One capture per
-  state you want to show.
+  `press`, `hover`, `drag` (`["#card", "#done"]`: drag the first onto the
+  second), `waitFor`, `scroll`, `goto`, `wait`. One capture per state you
+  want to show.
 - `marks` - named elements you'll point at. The script records where each
   one is, so callouts and the cursor land on the real thing.
 - `hide` - selectors to hide (cookie banners, chat widgets, personal data).
@@ -124,7 +125,30 @@ rect, `markCenter(name)` the centre point, `point(x, y)` any page point.
 
 To show a click changing the page, capture both states and cross-fade the
 second screenshot in just after the click (see `Browser` in
-`src/site-tour/SiteTour.tsx`).
+`src/site-tour/SiteTour.tsx`). Part three of `src/building-a-scene/` has one
+scene for each of these:
+
+- **A dropdown:** capture it closed, open (`{ "click": "#menu" }`) and with
+  the option picked (a second `click`). Click the menu, fade in the open
+  picture, move to the option, click, fade in the last one. A native
+  `<select>` is drawn by the browser, so its open list never shows in a
+  screenshot; menus built from HTML do.
+- **Dragging:** capture before, and after with `{ "drag": [from, to] }`.
+  `<Drag>` lifts the element out of the first picture, moves it, and drops
+  it; give the `Cursor` the same path and `down={[[press, drop]]}` so the
+  button shows as held:
+
+  ```tsx
+  <Browser f={f} img="board" next="moved" nextAt={drop} />
+  <Drag f={f} area={AREA} before="screens/<id>/board.png" after="screens/<id>/moved.png"
+    from={board.mark("card")} to={moved.mark("card")} at={press} until={drop} />
+  <Cursor f={f} path={[{ at: 0, x: 900, y: 500 }, { at: press, ...board.markCenter("card") },
+    { at: drop, ...moved.markCenter("card") }]} down={[[press, drop]]} />
+  ```
+- **Scrolling:** capture with `"fullPage": true`, draw the tall screenshot
+  inside the window, and move its `y` up with `ramp`. Wrap it in a
+  `<div>` the size of the page area with `overflow: hidden`, so it doesn't
+  slide over the address bar.
 
 ### Desktop apps and other tools
 
@@ -169,7 +193,8 @@ so a scene only describes what the screen looks like now.
 - `Callout` - a yellow ring and/or label pill around a rect, between frames
   `at` and `until`. `side` puts the label above/below/left/right.
 - `Cursor` - a mouse pointer moving through frame-keyed points, with a
-  ripple at each click frame.
+  ripple at each click frame; `down={[[from, to]]}` holds the button (drags).
+- `Drag` - fakes dragging an element between two captures (see above).
 - `Camera` - zooms onto a rect and back:
   `shots={[{ at: P("search box"), rect: box, margin: 200 }, { at: P("Only") }]}`
   (a shot with no rect zooms back out). Put the screen **and** its overlays

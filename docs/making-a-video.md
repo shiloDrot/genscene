@@ -127,7 +127,10 @@ Patterns that work well:
 Scenes fade into each other by default. To keep one picture across a scene
 boundary without a blink, list the second scene in `joined`:
 `<ExplainerVideo ... joined={["answer"]} />`. For a video with no fades at
-all, `fade={false}`; with no subtitles, `captions={false}`.
+all, `fade={false}`. To leave out the subtitles, set `"captions": false` in
+`voiceover.json` (or untick **Subtitles** in the dashboard): `ExplainerVideo`
+then drops them and moves the picture down to the middle of the frame, and
+`check` and `shots` allow for that.
 
 ## 5. Check and preview
 
@@ -177,8 +180,18 @@ npm run publish -- how-dns-works
 
 Writes `dist/how-dns-works.mp4` and `dist/how-dns-works.jpg` (a poster from
 2.5 s in). It renders in headless Chrome, Edge or Chromium and encodes in the
-browser - no ffmpeg. Expect about 2-3x the video's length; for a quick
-draft add `--hardware`. See Troubleshooting in the README if it fails.
+browser - no ffmpeg. The first render takes about 2-3x the video's length;
+for a quick draft add `--hardware`. See Troubleshooting in the README if it
+fails.
+
+Re-renders are faster: the video is encoded one scene at a time, and each
+scene is kept in `out/render-cache/<id>/`. Before encoding, the renderer
+steps through every frame without capturing it and takes a fingerprint of
+what it shows (the page's HTML and the files it uses, such as screenshots).
+A scene whose fingerprints all match the last render is reused as it is, so
+after changing one scene only that scene is encoded. Still moments are
+cheaper too: a run of identical frames is encoded once, as one long frame.
+`--fresh` ignores the kept scenes and encodes everything again.
 
 ## Changing a finished video
 

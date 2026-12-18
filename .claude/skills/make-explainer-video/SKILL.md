@@ -47,6 +47,15 @@ npm run voice -- <id>          # writes public/vo/<id>/*.wav + src/<id>/duration
 Report the total length. If it's far off the plan, cut words; don't speed
 the voice past ~1.05. Never hand-edit `durations.json`.
 
+Hebrew (`"lang": "he"`): the same command uses the Hebrew voice (Piper
+Noa); it needs `npm run setup-hebrew` once. `--voice he_blue_<name>` uses a
+BlueTTS voice instead (15 voices, reads numbers and English; set up with
+`npm run setup-hebrew -- --blue`; the video's description must say the voice
+is AI-generated). It prints the sounds (IPA) each
+scene was read as, and (Noa) warns about digits or Latin letters it can't say;
+fix a misread word with a scene `"say"` (respelled Hebrew, or `[[IPA]]`). Build Hebrew scenes right to
+left - see `docs/hebrew.md`.
+
 ## 3. Build scenes
 
 One component per scene key, mapped in `<ExplainerVideo scenes={{...}} />`.
@@ -83,7 +92,7 @@ npm run check -- <id> --scene <key> --describe # what is on screen at each sente
 
 `check` renders the video locally (nothing is encoded) a moment after each
 sentence starts and at the end of each scene, and reports text past the
-frame edge or into the caption band, text cut off by its box, overlapping
+frame edge or into the caption band, text cut off by or too wide for its box, overlapping
 labels, text covering an icon, a callout label covering what its ring points
 at, text under 24 px, and render errors. Fix and re-run until it prints OK.
 

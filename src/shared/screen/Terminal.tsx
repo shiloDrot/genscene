@@ -44,6 +44,8 @@ export const Terminal: React.FC<{
         background: P.panel,
         fontFamily: mono,
         fontVariantLigatures: "none",
+        // Code reads left to right, even in a Hebrew (right-to-left) video.
+        direction: "ltr",
         fontSize,
         color: P.fg,
         overflow: "hidden",

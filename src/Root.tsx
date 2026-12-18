@@ -7,6 +7,7 @@ import { IconGallery } from "./icon-gallery/IconGallery";
 import { ReadingAnError } from "./reading-an-error/ReadingAnError";
 import errorDurations from "./reading-an-error/durations.json";
 import errorScript from "./reading-an-error/voiceover.json";
+import order from "./order.json";
 import { Durations, sceneMarkers, totalFrames, VoiceoverScript } from "./shared/ExplainerVideo";
 import { FPS, HEIGHT, WIDTH } from "./shared/theme";
 import { SiteTour } from "./site-tour/SiteTour";
@@ -38,10 +39,16 @@ const VIDEOS: { id: string; component: React.FC; script: VoiceoverScript; durati
   { id: "building-a-scene", component: BuildingAScene, script: buildingScript, durations: buildingDurations },
 ];
 
+// Where a video comes in src/order.json (set in the dashboard by dragging, or
+// with the arrows); videos not in it follow, in the order above.
+const ordered: string[] = order;
+const place = (id: string) => (ordered.includes(id) ? ordered.indexOf(id) : ordered.length);
+
 // Everything the studio lists and `npm run publish` / `npm run still` can render.
 export const COMPOSITIONS: CompositionDef[] = [
-  ...VIDEOS.map(({ id, component, script, durations }) => ({
+  ...[...VIDEOS].sort((a, b) => place(a.id) - place(b.id)).map(({ id, component, script, durations }) => ({
     id,
+    folder: script.folder,
     component,
     durationInFrames: totalFrames(script, durations),
     fps: FPS,
@@ -49,5 +56,5 @@ export const COMPOSITIONS: CompositionDef[] = [
     height: HEIGHT,
     markers: sceneMarkers(script, durations),
   })),
-  { id: "icon-gallery", component: IconGallery, durationInFrames: 1, fps: FPS, width: WIDTH, height: HEIGHT },
+  { id: "icon-gallery", folder: "Stills", component: IconGallery, durationInFrames: 1, fps: FPS, width: WIDTH, height: HEIGHT },
 ];

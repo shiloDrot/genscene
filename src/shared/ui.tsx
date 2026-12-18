@@ -14,7 +14,8 @@ export const Text: React.FC<{
   color?: string;
   opacity?: number;
   scale?: number;
-  anchor?: "left" | "center";
+  /** Which point of the text sits at `x`: its left edge, centre, or right edge (for right-to-left labels). */
+  anchor?: "left" | "center" | "right";
   children: React.ReactNode;
 }> = ({ x, y, size = 40, weight = 600, color = C.ink, opacity = 1, scale = 1, anchor = "left", children }) => (
   <div
@@ -27,8 +28,8 @@ export const Text: React.FC<{
       color,
       opacity,
       whiteSpace: "nowrap",
-      transform: `${anchor === "center" ? "translateX(-50%) " : ""}scale(${scale})`,
-      transformOrigin: anchor === "center" ? "center" : "left center",
+      transform: `${anchor === "center" ? "translateX(-50%) " : anchor === "right" ? "translateX(-100%) " : ""}scale(${scale})`,
+      transformOrigin: anchor === "center" ? "center" : `${anchor} center`,
     }}
   >
     {children}

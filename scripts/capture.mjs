@@ -5,6 +5,7 @@
 //   node scripts/capture.mjs <video-id>                 # every capture in src/<id>/captures.json
 //   node scripts/capture.mjs <video-id> --only search   # one of them
 //   node scripts/capture.mjs --url https://example.com --name example [--width 1600 --height 900]
+//   node scripts/capture.mjs --readme path/to/README.md --name readme [--id <video-id>]
 //
 // Writes public/screens/<id>/<name>.png and <name>.json:
 //   { "url", "width", "height", "marks": { "<mark>": { "x", "y", "w", "h" } } }
@@ -18,7 +19,7 @@
 // captures.json is a list of:
 //   {
 //     "name": "search",                       // file name
-//     "url": "https://your-site.example/",    // also http://localhost:3000, or a path relative to the repo
+//     "url": "https://your-site.example/",    // also http://localhost:3000, or a path relative to the repo (keeps ?query and #hash)
 //     "width": 1600, "height": 900,           // viewport, CSS px (default 1600x900)
 //     "scale": 2,                             // device pixel ratio - 2 keeps zoomed shots sharp (default 2)
 //     "fullPage": false,                      // whole scrollable page instead of the viewport
@@ -34,18 +35,29 @@
 //       { "hover": "#menu" },
 //       { "drag": [".card", "#done"] },        // drag the first element and drop it on the second
 //       { "scroll": 600 },
+//       { "scrollTo": "#usage" },               // scroll until this element is at the top
 //       { "wait": 500 }
 //     ],
 //     "marks": { "searchBox": "input[type=search]", "cta": "text=Get started" }
 //   }
 //
+// Or, instead of "url", "readme": a Markdown file (repo-relative path,
+// absolute path or http(s) URL) drawn the way GitHub shows a README, with
+// ids on every heading (#install), section (#section-install) and code block
+// (#code-1) - see scripts/lib/readme.mjs. A README capture defaults to
+// 1200 x 645 and "fullPage": true, so the text stays readable and a scene can
+// scroll it; "title" sets the file name in its header bar.
+//   { "name": "readme", "readme": "README.md", "marks": { "install": "#section-install" } }
+//
 // Selectors are Playwright selectors (CSS, "text=...", "role=button[name=...]").
 // The browser is the same one the renderer uses (scripts/lib/browser.mjs).
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { chromium } from "playwright-core";
 import { findChrome } from "./lib/browser.mjs";
+import { loadReadme, readmeHtml } from "./lib/readme.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
@@ -56,21 +68,22 @@ const flag = (name, fallback) => {
 
 let id;
 let captures;
-if (flag("url")) {
+if (flag("url") || flag("readme")) {
   id = flag("id", "misc");
+  const readme = flag("readme");
   captures = [
     {
-      name: flag("name", "capture"),
-      url: flag("url"),
-      width: Number(flag("width", "1600")),
-      height: Number(flag("height", "900")),
-      fullPage: args.includes("--full-page"),
+      name: flag("name", readme ? "readme" : "capture"),
+      ...(readme ? { readme } : { url: flag("url") }),
+      width: Number(flag("width", readme ? "1200" : "1600")),
+      height: Number(flag("height", readme ? "645" : "900")),
+      fullPage: readme ? !args.includes("--viewport") : args.includes("--full-page"),
     },
   ];
 } else {
   id = args.find((a) => !a.startsWith("--") && !args[args.indexOf(a) - 1]?.startsWith("--"));
   if (!id) {
-    console.error("usage: node scripts/capture.mjs <video-id> [--only <name>]\n       node scripts/capture.mjs --url <url> --name <name> [--width 1600 --height 900 --full-page]");
+    console.error("usage: node scripts/capture.mjs <video-id> [--only <name>]\n       node scripts/capture.mjs --url <url> --name <name> [--width 1600 --height 900 --full-page]\n       node scripts/capture.mjs --readme <file-or-url> --name <name> [--id <video-id>] [--width 1200 --height 645 --viewport]");
     process.exit(1);
   }
   const file = path.join(root, "src", id, "captures.json");
@@ -78,6 +91,12 @@ if (flag("url")) {
   const only = flag("only");
   if (only) captures = captures.filter((c) => c.name === only);
 }
+
+// Desktop apps ("app" entries) are driven by scripts/capture-desktop.ps1, one
+// session per entry that has "app.launch"; the entries after it (with "app":
+// { "session": ... } or no "launch") continue in the same running app.
+const appEntries = captures.filter((c) => c.app);
+captures = captures.filter((c) => !c.app);
 
 const outDir = path.join(root, "public", "screens", id);
 fs.mkdirSync(outDir, { recursive: true });
@@ -150,7 +169,7 @@ async function writeElementList(page, c, file) {
   const line = (r) => r.map((v, i) => (i < widths.length ? String(v).padEnd(widths[i]) : v)).join(" ");
   const title = await page.title();
   const text = [
-    `# ${c.name} - ${page.url()}`,
+    `# ${c.name} - ${c.readme ? `readme ${c.readme}` : page.url()}`,
     `# title: ${title}`,
     `# positions are x,y,w,h in page CSS px (${c.fullPage ? "whole page" : "viewport"}); selectors are Playwright selectors for "marks" and "actions"`,
     line(["# role", "name", "selector", "x,y,w,h"]),
@@ -164,11 +183,45 @@ const env = (s) => s.replace(/\$\{(\w+)\}/g, (_, v) => {
   if (process.env[v] === undefined) throw new Error(`environment variable ${v} is not set`);
   return process.env[v];
 });
-const resolveUrl = (u) => (/^[a-z]+:/i.test(u) ? u : pathToFileURL(path.resolve(root, u)).href);
+// A repo-relative path keeps its ?query / #hash (e.g. examples/windbg/index.html#readfile:stack).
+const resolveUrl = (u) => {
+  if (/^[a-z]+:/i.test(u)) return u;
+  const [, file, rest] = u.match(/^([^?#]*)(.*)$/);
+  return pathToFileURL(path.resolve(root, file)).href + rest;
+};
 
-const browser = await chromium.launch({ executablePath: findChrome() });
+if (appEntries.length) {
+  if (process.platform !== "win32") throw new Error("desktop captures (\"app\") need Windows");
+  // --only <name> on a desktop shot re-runs its whole session: later shots need the earlier steps.
+  const all = flag("url") || flag("readme") ? [] : JSON.parse(fs.readFileSync(path.join(root, "src", id, "captures.json"), "utf8"));
+  const sessions = [];
+  for (const c of all.filter((c) => c.app)) {
+    if (c.app.launch || !sessions.length) sessions.push({ app: c.app, shots: [] });
+    sessions.at(-1).shots.push({ name: c.name, steps: c.steps ?? [], marks: c.marks ?? {} });
+  }
+  const wanted = new Set(appEntries.map((c) => c.name));
+  for (const s of sessions.filter((s) => s.shots.some((x) => wanted.has(x.name)))) {
+    const spec = path.join(listDir, `desktop-${s.shots[0].name}.spec.json`);
+    fs.writeFileSync(spec, JSON.stringify({ id, root, outDir, listDir, app: s.app, shots: s.shots }, null, 2));
+    console.log(`desktop: driving ${s.app.launch} for ${s.shots.length} shot(s) - don't touch the mouse or keyboard`);
+    const r = spawnSync("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", path.join(root, "scripts", "capture-desktop.ps1"), "-Spec", spec], { stdio: "inherit" });
+    if (r.status !== 0) process.exit(r.status ?? 1);
+  }
+}
+
+const browser = captures.length ? await chromium.launch({ executablePath: findChrome() }) : null;
 try {
-  for (const c of captures) {
+  for (const given of captures) {
+    // A README is rendered to a local page first, then captured like any page.
+    const c = given.readme ? { width: 1200, height: 645, fullPage: true, ...given } : given;
+    let pageUrl;
+    if (c.readme) {
+      const { text, base } = await loadReadme(c.readme, root);
+      const html = path.join(listDir, `${c.name}.readme.html`);
+      fs.writeFileSync(html, readmeHtml(text, { base, title: c.title ?? path.basename(c.readme.split(/[?#]/)[0]) }));
+      pageUrl = pathToFileURL(html).href;
+    } else if (c.url) pageUrl = resolveUrl(c.url);
+    else throw new Error(`${c.name}: give "url" or "readme"`);
     const width = c.width ?? 1600;
     const height = c.height ?? 900;
     const context = await browser.newContext({
@@ -178,7 +231,7 @@ try {
       reducedMotion: "reduce",
     });
     const page = await context.newPage();
-    await page.goto(resolveUrl(c.url), { waitUntil: "networkidle" });
+    await page.goto(pageUrl, { waitUntil: "networkidle" });
     for (const a of c.actions ?? []) {
       if (a.click) await page.click(a.click);
       else if (a.fill) await page.fill(a.fill[0], env(a.fill[1]));
@@ -187,6 +240,7 @@ try {
       else if (a.drag) await page.dragAndDrop(a.drag[0], a.drag[1]);
       else if (a.waitFor) await page.waitForSelector(a.waitFor);
       else if (a.scroll) await page.mouse.wheel(0, a.scroll);
+      else if (a.scrollTo) await page.locator(a.scrollTo).first().evaluate((el) => el.scrollIntoView({ block: "start" }));
       else if (a.goto) await page.goto(resolveUrl(a.goto), { waitUntil: "networkidle" });
       if (a.wait) await page.waitForTimeout(a.wait);
     }
@@ -210,12 +264,12 @@ try {
     const size = c.fullPage ? await page.evaluate(() => ({ w: document.documentElement.scrollWidth, h: document.documentElement.scrollHeight })) : { w: width, h: height };
     fs.writeFileSync(
       path.join(outDir, `${c.name}.json`),
-      JSON.stringify({ url: c.url, width: size.w, height: size.h, marks }, null, 2) + "\n",
+      JSON.stringify({ url: c.url ?? c.readme, width: size.w, height: size.h, marks }, null, 2) + "\n",
     );
     console.log(`public/screens/${id}/${c.name}.png  ${size.w}x${size.h}  marks: ${Object.keys(marks).join(", ") || "-"}
   elements: out/screens/${id}/${c.name}.elements.txt`);
     await context.close();
   }
 } finally {
-  await browser.close();
+  await browser?.close();
 }

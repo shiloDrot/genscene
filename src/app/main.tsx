@@ -11,6 +11,7 @@ import { createRoot } from "react-dom/client";
 import { api, fmtTime, Job, VideoSummary } from "./api";
 import { Button, CSS, doing, JobPanel, nextStep, UI } from "./ui";
 import { AppContext, Ctx, Examples, VideoPage } from "./VideoPage";
+import { closedFolders, FolderNode, folderTree, saveClosedFolders } from "../engine/folders";
 
 /** The mark: a blue frame with an amber play head - code in, video out. */
 const Logo: React.FC = () => (
@@ -171,32 +172,9 @@ const Home: React.FC<{ videos: VideoSummary[] | null }> = ({ videos }) => {
         <div className="muted">Loading...</div>
       ) : (
         !empty && (
-          <ul className="card" style={{ listStyle: "none", margin: 0, padding: 0, overflow: "hidden" }}>
-            {videos.map((v, i) => {
-              const next = nextStep(v);
-              const job = ctx.active(v.id);
-              return (
-                <li key={v.id} style={{ borderTop: i ? `1px solid ${UI.line}` : "none" }}>
-                  <a href={`#/v/${v.id}`} className="videorow" style={{ display: "flex", alignItems: "center", gap: 14, padding: "10px 16px", textDecoration: "none", color: UI.ink }}>
-                    <Thumb src={v.poster} />
-                    <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
-                      <b style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{v.title ?? v.id}</b>
-                      {v.title && (
-                        <span className="muted" style={{ fontSize: 12 }}>
-                          {v.id}
-                        </span>
-                      )}
-                    </span>
-                    <span className="muted" style={{ fontSize: 13 }}>
-                      {v.estimated ? "~" : ""}
-                      {fmtTime(v.seconds)}
-                    </span>
-                    <span style={{ fontSize: 13, width: 280, textAlign: "right", color: job ? UI.accent : next ? UI.ink : UI.good }}>{job ? doing(job) : next ? `Next: ${next.text.toLowerCase()}` : "✓ Ready to watch"}</span>
-                  </a>
-                </li>
-              );
-            })}
-          </ul>
+          <div className="card" style={{ overflow: "hidden" }}>
+            <VideoRows node={folderTree(videos, (v) => v.folder)} depth={0} />
+          </div>
         )
       )}
       <Examples
@@ -207,6 +185,114 @@ const Home: React.FC<{ videos: VideoSummary[] | null }> = ({ videos }) => {
         ]}
       />
     </div>
+  );
+};
+
+/**
+ * The home list: folders first ("folder" in a video's voiceover.json; click
+ * to open or close, remembered in this browser), then videos with no folder.
+ * Inside a folder, drag a video or use its arrows to move it; the order is
+ * kept in src/order.json and the studio lists videos the same way.
+ */
+const VideoRows: React.FC<{ node: FolderNode<VideoSummary>; depth: number }> = ({ node, depth }) => {
+  const ctx = React.useContext(AppContext);
+  const [closed, setClosed] = useState(closedFolders);
+  const toggle = (path: string) => {
+    const next = new Set(closedFolders());
+    if (next.has(path)) next.delete(path);
+    else next.add(path);
+    saveClosedFolders(next);
+    setClosed(next);
+  };
+  const pad = 16 + depth * 22;
+  const [dragging, setDragging] = useState<string | null>(null);
+  const [over, setOver] = useState<string | null>(null);
+  const ids = node.items.map((v) => v.id);
+  /** Moves a video to position `to` among the videos of this folder. */
+  const move = (id: string, to: number) => {
+    if (to < 0 || to >= ids.length || ids.indexOf(id) === to) return;
+    const next = ids.filter((x) => x !== id);
+    next.splice(to, 0, id);
+    api.setOrder(next).catch((e) => ctx.notify((e as Error).message, true));
+  };
+  return (
+    <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
+      {node.folders.map((f, i) => {
+        const open = !closed.has(f.path);
+        return (
+          <li key={f.path} style={{ borderTop: depth === 0 && i === 0 ? "none" : `1px solid ${UI.line}` }}>
+            <button
+              onClick={() => toggle(f.path)}
+              aria-expanded={open}
+              style={{ display: "flex", width: "100%", alignItems: "center", gap: 10, padding: `10px 16px 10px ${pad}px`, border: "none", background: UI.quiet, cursor: "pointer", font: "inherit", color: UI.ink, textAlign: "left" }}
+            >
+              <span style={{ width: 14, color: UI.muted }}>{open ? "▾" : "▸"}</span>
+              <b style={{ flex: 1 }}>{f.name}</b>
+              <span className="muted" style={{ fontSize: 13 }}>
+                {f.count} {f.count === 1 ? "video" : "videos"}
+              </span>
+            </button>
+            {open && <VideoRows node={f} depth={depth + 1} />}
+          </li>
+        );
+      })}
+      {node.items.map((v, i) => {
+        const next = nextStep(v);
+        const job = ctx.active(v.id);
+        return (
+          <li
+            key={v.id}
+            draggable
+            onDragStart={(e) => {
+              e.dataTransfer.effectAllowed = "move";
+              setDragging(v.id);
+            }}
+            onDragEnd={() => {
+              setDragging(null);
+              setOver(null);
+            }}
+            onDragOver={(e) => {
+              if (!dragging) return; // from another folder, or not a video
+              e.preventDefault();
+              setOver(v.id);
+            }}
+            onDrop={(e) => {
+              if (!dragging) return;
+              e.preventDefault();
+              move(dragging, i);
+            }}
+            style={{ display: "flex", alignItems: "center", opacity: dragging === v.id ? 0.4 : 1, background: over === v.id && dragging !== v.id ? UI.accentSoft : undefined, borderTop: depth === 0 && i === 0 && !node.folders.length ? "none" : `1px solid ${UI.line}` }}
+          >
+            <a href={`#/v/${v.id}`} draggable={false} className="videorow" style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 14, padding: `10px 16px 10px ${pad + (depth ? 24 : 0)}px`, textDecoration: "none", color: UI.ink }}>
+              <Thumb src={v.poster} />
+              <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
+                <b style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{v.title ?? v.id}</b>
+                {v.title && (
+                  <span className="muted" style={{ fontSize: 12 }}>
+                    {v.id}
+                  </span>
+                )}
+              </span>
+              <span className="muted" style={{ fontSize: 13 }}>
+                {v.estimated ? "~" : ""}
+                {fmtTime(v.seconds)}
+              </span>
+              <span style={{ fontSize: 13, width: 280, textAlign: "right", color: job ? UI.accent : next ? UI.ink : UI.good }}>{job ? doing(job) : next ? `Next: ${next.text.toLowerCase()}` : "✓ Ready to watch"}</span>
+            </a>
+            {ids.length > 1 && (
+              <span style={{ display: "flex", paddingRight: 10 }}>
+                <button className="btn small ghost" disabled={i === 0} onClick={() => move(v.id, i - 1)} title="Move up" aria-label={`Move ${v.title ?? v.id} up`}>
+                  ↑
+                </button>
+                <button className="btn small ghost" disabled={i === ids.length - 1} onClick={() => move(v.id, i + 1)} title="Move down" aria-label={`Move ${v.title ?? v.id} down`}>
+                  ↓
+                </button>
+              </span>
+            )}
+          </li>
+        );
+      })}
+    </ul>
   );
 };
 
@@ -232,15 +318,19 @@ const NewVideo: React.FC<{ taken: string[]; close?: () => void }> = ({ taken, cl
   const ctx = React.useContext(AppContext);
   const [name, setName] = useState("");
   const [text, setText] = useState("");
+  const [lang, setLang] = useState("en");
+  // The folder name; follows the name until edited. A Hebrew name has no
+  // Latin letters to make one from, so it is typed in by hand.
+  const [folder, setFolder] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const id = slug(name);
+  const id = folder ?? slug(name);
   const scenes = text.split(/\n\s*\n/).filter((t) => t.trim()).length;
-  const problem = !id ? "Give it a name" : taken.includes(id) ? `"${id}" already exists` : !scenes ? "Write what it says" : "";
+  const problem = !id ? (name.trim() ? "Give it a folder name (English letters)" : "Give it a name") : taken.includes(id) ? `"${id}" already exists` : !scenes ? "Write what it says" : "";
 
   const create = async () => {
     setSaving(true);
     try {
-      await api.create(id, name.trim(), text);
+      await api.create(id, name.trim(), text, lang);
       location.hash = `#/v/${id}/voice`;
     } catch (e) {
       ctx.notify((e as Error).message, true);
@@ -252,14 +342,28 @@ const NewVideo: React.FC<{ taken: string[]; close?: () => void }> = ({ taken, cl
       <b>{close ? "New video" : "Make your first video"}</b>
       <label style={{ display: "flex", gap: 10, alignItems: "center" }}>
         <span style={{ width: 60 }}>Name</span>
-        <input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="How DNS works" style={{ flex: 1 }} />
+        <input autoFocus dir="auto" value={name} onChange={(e) => setName(e.target.value)} placeholder="How DNS works" style={{ flex: 1 }} />
       </label>
-      {id && (
-        <span className="muted" style={{ fontSize: 13, marginLeft: 70 }}>
-          Its folder: src/{id}/
-        </span>
-      )}
+      <label style={{ display: "flex", gap: 10, alignItems: "center" }}>
+        <span style={{ width: 60 }}>Folder</span>
+        <span className="muted" style={{ fontSize: 13 }}>src/</span>
+        <input
+          value={id}
+          onChange={(e) => setFolder(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-").slice(0, 61))}
+          placeholder="how-dns-works"
+          aria-label="Folder name"
+          style={{ flex: 1 }}
+        />
+      </label>
+      <label style={{ display: "flex", gap: 10, alignItems: "center" }}>
+        <span style={{ width: 60 }}>Language</span>
+        <select value={lang} onChange={(e) => setLang(e.target.value)} style={{ flex: 1 }}>
+          <option value="en">English</option>
+          <option value="he">Hebrew - right to left, Hebrew voice (one-time setup)</option>
+        </select>
+      </label>
       <textarea
+        dir="auto"
         value={text}
         onChange={(e) => setText(e.target.value)}
         rows={10}

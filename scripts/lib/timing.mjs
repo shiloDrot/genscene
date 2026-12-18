@@ -40,13 +40,13 @@ export function loadTimeline(id) {
     }
     return JSON.parse(fs.readFileSync(file, "utf8"));
   };
-  const { scenes } = read("voiceover.json");
+  const { scenes, captions } = read("voiceover.json");
   const durations = read("durations.json");
   let acc = 0;
   const list = scenes.map((s) => {
     if (durations[s.key] === undefined) throw new Error(`${id}: no duration for scene "${s.key}" - run npm run voice -- ${id}`);
     const voFrames = Math.ceil(durations[s.key] * FPS);
-    const frames = LEAD + voFrames + TAIL;
+    const frames = LEAD + voFrames + TAIL + Math.round((s.hold ?? 0) * FPS); // same as sceneFrames()
     const parts = sentences(s.caption ?? s.text);
     const total = parts.reduce((n, p) => n + p.length, 0);
     let chars = 0;
@@ -69,7 +69,9 @@ export function loadTimeline(id) {
     acc += frames;
     return scene;
   });
-  return { id, scenes: list, totalFrames: acc };
+  // With captions off, ExplainerVideo moves the picture down by half the caption band.
+  const stageTop = captions === false ? (HEIGHT - STAGE_HEIGHT) / 2 : 0;
+  return { id, scenes: list, totalFrames: acc, captions: captions !== false, stageTop };
 }
 
 /** Absolute frame at which `phrase` is spoken in `scene` (plus `after` frames), like phraseAt(). */

@@ -41,7 +41,7 @@ try {
     const frame = frameAt(shot);
     await engine.renderStill(id, frame, path.join(out, `${shot.name}.jpg`), {
       scale: 1440 / WIDTH,
-      clip: { x: 0, y: 0, width: WIDTH, height: keepCaptions ? HEIGHT : STAGE_HEIGHT },
+      clip: keepCaptions ? { x: 0, y: 0, width: WIDTH, height: HEIGHT } : { x: 0, y: timeline.stageTop, width: WIDTH, height: STAGE_HEIGHT },
     });
     console.log(`dist/${id}/shots/${shot.name}.jpg  (frame ${frame})`);
   }

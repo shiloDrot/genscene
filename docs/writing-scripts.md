@@ -124,6 +124,16 @@ WAV's file name, and the key in the `scenes` map of the video component.
 
 Optional at the top: `"title"` - the video's name as people read it ("How a
 cache works"). The dashboard shows it; the `id` stays the folder name.
+`"folder"` - where the dashboard and the studio list the video, e.g. a
+series ("The Journey of a System Call"); `/` nests ("Series/Deep dives").
+It never appears in the video. The **Folder** box at the top of a video's
+page in the dashboard sets it. Give every episode of a series the same one.
+Inside a folder, videos are listed in the order of `src/order.json` (a list of
+ids): drag a video in the dashboard's list, or use its arrows, or edit the
+file. A video that isn't in it comes after the others; add new episodes there.
+`"captions": false` - no subtitles anywhere in the video (preview, check and
+render); the picture moves down to the middle of the frame. The dashboard's
+**Subtitles** checkbox (next to Render) sets it.
 
 Optional per scene:
 
@@ -132,6 +142,22 @@ Optional per scene:
   sentences in both.
 - `"starts"` - each sentence's measured start in the audio, in seconds, for a
   scene where long pauses throw off the character-count estimate.
+- `"say"` - Hebrew only: what the voice reads instead of `text`, to fix a
+  misread word (respelled, or exact sounds in `[[...]]`); captions and timing
+  still use `text`.
+- `"hold"` - seconds the scene's picture stays up after the voice ends, in
+  silence. For a YouTube upload, give the closing scene `"hold": 3` and use
+  `<ClosingCard title="..." endScreen recap={[...]} />`: recap cards appear as
+  the voice names them, and the bottom of the frame stays free for the
+  end-screen elements (next video, playlist, subscribe) you add in YouTube
+  Studio. Keep the hold short: a long silent card looks like the video was
+  cut. Make the whole closing scene at least 5 seconds, YouTube's minimum for
+  an end screen. Don't say or show "Next: ..." in the video itself - it can't
+  link, and the end screen can be changed later.
+
+Optional at the top: `"lang": "he"` - a Hebrew video (right to left, Hebrew
+voice). Write `text` in plain Hebrew, numbers and English words in Hebrew letters. See
+[hebrew.md](hebrew.md).
 
 ## Before you voice it - checklist
 

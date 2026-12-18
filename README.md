@@ -1,61 +1,45 @@
 # GenScene
 
-Calm, narrated explainer videos, written as code, with a fully open-source
-stack - an easy way to make and maintain videos that explain things.
-MIT licensed and built to be changed: add icons, scenes, voices or whole
-features, and send them back ([how to contribute](CONTRIBUTING.md)).
+Make tutorial and explainer videos from text and code, on your own machine.
+Free and open source (MIT). [Contributions welcome](CONTRIBUTING.md).
 
 It makes two kinds of video:
 
 - **How to use a website or software** - a tour or step-by-step tutorial on
   real screenshots of the pages, with callouts, a moving cursor and zoom.
+  Code editors, terminals and chat windows can be drawn too.
 - **General, educational explanations** - an idea animated with icons,
   labels and simple shapes.
 
-Short (30-90 s) or long and chaptered (up to ~15 min); the approach is the
-same at every length. Code editors, terminals and chat windows can be drawn
-too, for the tutorials that need them.
+It can also explain a project's **README**: `capture` draws the Markdown
+the way GitHub shows it, so a video can scroll through it section by
+section and point at its headings, code blocks and tables
+([README files](docs/screens.md#readme-files)).
 
-## Who does what
+Videos run from 30 seconds to about 15 minutes; long ones can have chapters.
+They can be in English or [Hebrew](docs/hebrew.md) (right to left, Hebrew
+voice).
 
-Everything that makes the video runs on your own machine: the voice
-(Kokoro), the screenshots (Playwright) and the render (headless Chrome). No
-cloud service, account or API key - once the voice model is downloaded, it
-works offline.
+## How it works
 
-An AI assistant like [Claude Code](https://claude.com/claude-code) is
-optional and only does the text work: writing the script, choosing what to
-point at on a page, writing and fixing the scene code. Every tool it needs
-answers in text - `capture` lists a page's buttons and fields,
-`check` reports layout problems and describes what's on screen at each
-sentence - so it never has to look at images, which cost far more than text.
-You watch the preview and render the final video.
+1. **Write the words.** Write what each scene says in `voiceover.json`.
+2. **Voice them.** `npm run voice` reads the text aloud with
+   [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), a free
+   text-to-speech model that runs on your computer. Each scene lasts as long
+   as its words take to say.
+3. **Build the pictures.** Each scene is a React component: icons, labels
+   and shapes, or real screenshots of your website with callouts, a cursor
+   and zoom. Every animation starts on the word it belongs to.
+4. **Render.** `npm run publish` turns it into an MP4.
 
-Keeping a video up to date needs no AI at all: edit the words in
-`voiceover.json`, re-capture the site, and re-run `voice` and `publish`.
+To change a video later, edit the words and run `voice` and `publish` again.
 The whole video re-times itself.
 
+No cloud service, account or API key. An AI assistant such as Claude Code
+can write the script and scene code for you, but it's optional - see
+[With Claude Code](#with-claude-code).
+
 ![How a cache works](docs/images/how-a-cache-works.jpg)
-
-- **Voice:** [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) through
-  [kokoro-js](https://www.npmjs.com/package/kokoro-js), an 82M-parameter
-  open-weight text-to-speech model that runs locally on your CPU. No API key,
-  no cloud, no per-minute cost.
-- **Picture:** every scene is a React component. A small engine in this
-  repo (`src/engine/`, MIT) previews it in the browser and renders it frame
-  by frame in headless Chrome, Edge or Chromium, encoding the MP4 in the
-  browser itself with WebCodecs and [Mediabunny](https://mediabunny.dev/).
-  No ffmpeg, no proprietary render license.
-- **Sync:** each scene lasts exactly as long as its narration, and every
-  animation is keyed to the moment its words are spoken. Change a word or the
-  voice, re-run one command, and the whole video re-times itself.
-- **Screens:** point it at your website and it captures real screenshots,
-  including where each button is, so callouts, the mouse cursor and zoom
-  land on the real thing. Or draw code editors, terminals and chats in code
-  and animate typing.
-- **Icons:** a set of flat, single-colour icons drawn to match the style.
-
-![Icons](docs/images/icons.jpg)
 
 | | |
 |---|---|
@@ -95,11 +79,15 @@ The examples:
 | `reading-an-error` | a chaptered tutorial with a drawn terminal and code editor | 57 s |
 | `editing-by-hand` | how to change a video by hand: the words, the scene code, timing, colours, check and render (script in `scripts/editing-by-hand.md`) | ~2.5 min |
 | `building-a-scene` | how to build a scene's picture in code: the stage and positions, text, icons, cards, chips, arrows, colours, timing with `phraseAt` / `pop` / `ramp`, the scenes list, and moving, adding and removing pieces (script in `scripts/building-a-scene.md`) | ~3 min |
+| `jotpad` | a project explained from its README (the bundled demo in `examples/demo-readme/`): animated idea, a drawn terminal for the commands, and the captured README scrolled to Install and Options (script in `scripts/jotpad.md`) | 60 s |
+| `queueing-theory` | an engineering article explained (`examples/queueing-article/README.md`, with SVG charts): animated graphs and diagrams for each idea, and the captured article scrolled to its formulas, charts and code, in five chapters (script in `scripts/queueing-theory.md`) | ~3 min |
 | `getting-started` | what this repo makes, and how to make a video in the dashboard: voice, video, watch (script in `scripts/getting-started.md`) | ~3 min |
 
 Voice them all with `npm run voice -- <id>` before previewing. `site-tour`
 also needs `npm run capture -- site-tour` first; it screenshots the bundled
-demo site in `examples/demo-site/`.
+demo site in `examples/demo-site/`. `jotpad`'s capture of
+`examples/demo-readme/README.md` is committed; re-run
+`npm run capture -- jotpad` after changing that README.
 
 ## Commands
 
@@ -108,6 +96,8 @@ demo site in `examples/demo-site/`.
 | `npm start` | The dashboard (local only): every video in three steps - voice, video, watch - with the voice and render buttons |
 | `npm run voice -- <id> [--voice am_michael] [--speed 0.95] [--only <scene>[,<scene>]]` | Narrate `src/<id>/voiceover.json` -> WAVs + `durations.json` |
 | `npm run voice-samples` | One clip per voice in `out/voice-samples/`, to pick a voice |
+| `npm run setup-hebrew` | One-time setup of the Hebrew voice (Python, Piper Noa, ~180 MB); `-- --blue` adds 15 BlueTTS voices (~1.5 GB) - see [docs/hebrew.md](docs/hebrew.md) |
+| `npm run capture -- --readme <file-or-url> --id <id> --name <name>` | Draw a README the way GitHub shows it and capture it (whole page), with an id on every heading, section and code block |
 | `npm run capture -- <id>` | Screenshot the pages in `src/<id>/captures.json` + record element positions, and list every button, field and area in `out/screens/<id>/<name>.elements.txt` |
 | `npm run capture -- --url <url> --name <name>` | One quick screenshot, no config |
 | `npm run studio` | Preview in the browser: pick a video, scrub, play with sound (Space, arrow keys, PageUp/PageDown jump between scenes) |
@@ -132,7 +122,7 @@ src/Root.tsx (COMPOSITIONS) --(npm run publish)--> dist/<id>.mp4 / .jpg
 
 - `src/shared/ExplainerVideo.tsx` plays the scenes in order, each for its
   audio's length plus a short lead-in and tail, with fades, the audio and
-  burned-in captions.
+  burned-in captions (`"captions": false` in `voiceover.json` turns them off).
 - `src/shared/theme.ts` holds the palette (`C`, defined in `colors.ts`), font and frame size, plus the timing helpers:
   - `beats(text, voFrames)`: the frame each sentence starts at.
   - `phraseAt(text, "phrase", voFrames)`: the frame a phrase is spoken.
@@ -154,6 +144,8 @@ src/Root.tsx (COMPOSITIONS) --(npm run publish)--> dist/<id>.mp4 / .jpg
   `scripts/lib/engine.mjs` drives it: it serves the compositions with
   [Vite](https://vite.dev/), steps headless Chrome through every frame,
   screenshots it and hands it to the encoder, then mixes in the voiceover.
+  The MP4 is encoded in the browser with WebCodecs and
+  [Mediabunny](https://mediabunny.dev/) - no ffmpeg.
 
 ## Make your own
 
@@ -168,11 +160,15 @@ src/Root.tsx (COMPOSITIONS) --(npm run publish)--> dist/<id>.mp4 / .jpg
 Three [Claude Code skills](https://docs.claude.com/en/docs/claude-code/skills)
 ship in `.claude/skills/`:
 
-- `/write-explainer-script` turns a topic into a narrated script, short or
-  chaptered.
+- `/write-explainer-script` turns a topic into a script.
 - `/capture-screens` screenshots your website or web app for a video, with
   the elements to point at.
 - `/make-explainer-video` builds, voices, checks and renders the video.
+
+Claude only does the text work. Every tool it uses answers in text -
+`capture` lists a page's buttons and fields, `check` reports layout problems
+and describes what's on screen - so it never needs to look at images, which
+cost far more than text.
 
 Open the repo in Claude Code and ask, for example, "a two-minute tour of
 https://my-app.example for new users" or "a 40-second explainer on how DNS
@@ -192,8 +188,13 @@ works".
   Chromium builds). Render with Chrome or Edge for an MP4, or keep the WebM -
   it plays everywhere except older Apple software.
 - **Rendering is slow.** The H.264 encoder is the limit (about 2-3x the
-  video's length). For a draft, `--hardware` uses the GPU encoder, which is
+  video's length the first time; a re-render encodes only the scenes that
+  changed). For a draft, `--hardware` uses the GPU encoder, which is
   faster but on some machines leaves a 1-pixel line on the bottom edge.
+- **A re-render shows an old version of a scene.** The renderer reuses a
+  scene when every frame's HTML and files match the last render. If a
+  scene's look depends on something else (a `<canvas>`, a `<video>`), add
+  `--fresh` to encode everything again.
 - **Captions out of step with the voice.** For a scene with long pauses, add
   `"starts": [0, 2.4, 5.1]` (each sentence's start in seconds, measured from
   the WAV) to that scene in `voiceover.json`.
@@ -217,11 +218,24 @@ This project's code, including the video engine in `src/engine/`, is MIT
 - **React**, **Vite**: MIT.
 - **Mediabunny** (MP4/WebM muxing): MPL-2.0 - you can use it in anything;
   only changes to Mediabunny's own files must be shared.
+- **marked** (Markdown for README captures): MIT.
 - **Playwright** (`playwright-core`), **kokoro-js**, **Transformers.js**,
   **TypeScript**: Apache 2.0.
 - **Kokoro-82M** model weights: Apache 2.0.
-- **Inter** and **JetBrains Mono** fonts (via `@fontsource`): SIL Open Font
-  License.
+- **Inter**, **Heebo** (Hebrew) and **JetBrains Mono** fonts (via
+  `@fontsource`): SIL Open Font License.
+- **Hebrew voice** (optional, [docs/hebrew.md](docs/hebrew.md)), installed
+  into `tools/` by `npm run setup-hebrew`, never committed:
+  [Piper Noa](https://huggingface.co/thewh1teagle/piper-he-noa) voice and
+  [renikud](https://github.com/renikud/renikud) (Hebrew -> phonemes): CC BY 4.0
+  (credit them); [piper-tts](https://github.com/OHF-Voice/piper1-gpl): GPL-3.0,
+  run as a separate program, so GenScene stays MIT.
+- **More Hebrew voices** (optional, `npm run setup-hebrew -- --blue`):
+  [BlueTTS](https://github.com/maxmelichov/BlueTTS) code MIT; the BlueV3
+  model MIT except its audio decoder, which is BigScience OpenRAIL-M (use
+  restrictions, including saying that content is machine-generated - see
+  [docs/hebrew.md](docs/hebrew.md)); voices CC BY 4.0. Not open source in
+  the OSI sense, so never shipped and never the default.
 - The browser that renders: Chromium is BSD-licensed; Chrome and Edge are
   free to use but not open source - use Chromium for a fully open toolchain.
 

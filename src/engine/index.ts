@@ -1,5 +1,8 @@
 export {
   AbsoluteFill,
+  continueRender,
+  delayRender,
+  Freeze,
   Audio,
   Easing,
   Img,

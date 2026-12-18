@@ -10,6 +10,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { C, fontFamily } from "../shared/theme";
 import { CompositionDef, CompositionView } from "./core";
+import { closedFolders, FolderNode, folderTree, saveClosedFolders } from "./folders";
 
 /** The frames the studio plays: the whole video, or one scene (by its marker). */
 const rangeOf = (comp: CompositionDef, scene: string | null): [number, number] => {
@@ -39,6 +40,61 @@ class ErrorBoundary extends React.Component<{ resetKey: string; children: React.
     );
   }
 }
+
+/** The studio's list of videos: folders first (click to open or close), then loose videos. */
+const VideoList: React.FC<{ node: FolderNode<CompositionDef>; current: CompositionDef; depth: number }> = ({ node, current, depth }) => {
+  const [closed, setClosed] = useState(closedFolders);
+  const toggle = (path: string) => {
+    const next = new Set(closedFolders());
+    if (next.has(path)) next.delete(path);
+    else next.add(path);
+    saveClosedFolders(next);
+    setClosed(next);
+  };
+  const pad = 16 + depth * 14;
+  return (
+    <>
+      {node.folders.map((f) => {
+        // The folder of the open video never starts closed.
+        const open = !closed.has(f.path) || (current.folder ?? "").startsWith(f.path);
+        return (
+          <div key={f.path}>
+            <button
+              onClick={() => toggle(f.path)}
+              aria-expanded={open}
+              style={{ display: "flex", width: "100%", gap: 6, alignItems: "center", padding: `7px 16px 7px ${pad}px`, border: "none", background: "transparent", cursor: "pointer", font: `600 14px ${fontFamily}`, color: C.ink, textAlign: "left" }}
+            >
+              <span style={{ width: 12, color: C.muted }}>{open ? "▾" : "▸"}</span>
+              <span style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{f.name}</span>
+              <span style={{ color: C.muted, fontWeight: 400, fontSize: 13 }}>{f.count}</span>
+            </button>
+            {open && <VideoList node={f} current={current} depth={depth + 1} />}
+          </div>
+        );
+      })}
+      {node.items.map((c) => (
+        <a
+          key={c.id}
+          href={`?id=${c.id}`}
+          style={{
+            display: "block",
+            padding: `8px 16px 8px ${pad + (depth ? 18 : 0)}px`,
+            font: `${c.id === current.id ? 600 : 400} 15px ${fontFamily}`,
+            color: c.id === current.id ? C.accent : C.ink,
+            background: c.id === current.id ? C.accentSoft : "transparent",
+            textDecoration: "none",
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
+          }}
+        >
+          <span style={{ float: "right", color: C.muted, fontSize: 13, marginLeft: 8 }}>{c.durationInFrames > 1 ? fmt(c.durationInFrames, c.fps) : "still"}</span>
+          {c.id}
+        </a>
+      ))}
+    </>
+  );
+};
 
 export const Studio: React.FC<{ compositions: CompositionDef[] }> = ({ compositions }) => {
   const params = new URLSearchParams(location.search);
@@ -130,23 +186,7 @@ export const Studio: React.FC<{ compositions: CompositionDef[] }> = ({ compositi
           ← Dashboard
         </a>
         <div style={{ font: `700 13px ${fontFamily}`, color: C.muted, padding: "0 16px 8px", letterSpacing: 1 }}>STUDIO - VIDEOS</div>
-        {compositions.map((c) => (
-          <a
-            key={c.id}
-            href={`?id=${c.id}`}
-            style={{
-              display: "block",
-              padding: "8px 16px",
-              font: `${c.id === comp.id ? 600 : 400} 15px ${fontFamily}`,
-              color: c.id === comp.id ? C.accent : C.ink,
-              background: c.id === comp.id ? C.accentSoft : "transparent",
-              textDecoration: "none",
-            }}
-          >
-            {c.id}
-            <span style={{ float: "right", color: C.muted, fontSize: 13 }}>{c.durationInFrames > 1 ? fmt(c.durationInFrames, c.fps) : "still"}</span>
-          </a>
-        ))}
+        <VideoList node={folderTree(compositions, (c) => c.folder)} current={comp} depth={0} />
       </nav>}
       <main style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0, padding: embed ? 8 : 16, gap: embed ? 8 : 12 }}>
         <div ref={stageBox} style={{ flex: 1, position: "relative", minHeight: 0 }}>

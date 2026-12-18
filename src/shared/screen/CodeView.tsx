@@ -93,6 +93,8 @@ export const CodeView: React.FC<{
         background: P.editor,
         fontFamily: mono,
         fontVariantLigatures: "none",
+        // Code reads left to right, even in a Hebrew (right-to-left) video.
+        direction: "ltr",
         fontSize,
         overflow: "hidden",
       }}

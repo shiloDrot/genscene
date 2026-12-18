@@ -1,14 +1,19 @@
 import "@fontsource/inter/400.css";
 import "@fontsource/inter/600.css";
 import "@fontsource/inter/700.css";
+import "@fontsource/heebo/hebrew-400.css";
+import "@fontsource/heebo/hebrew-600.css";
+import "@fontsource/heebo/hebrew-700.css";
 import { Easing, interpolate, spring } from "../engine";
 
 // The palette lives in colors.ts (no CSS imports, so the dashboard can use it too).
 import { C } from "./colors";
 export { C };
 
-// Inter (SIL Open Font License), bundled through @fontsource - no network at render time.
-export const fontFamily = "Inter, sans-serif";
+// Inter, with Heebo for Hebrew letters (Inter has none; only Heebo's Hebrew
+// subset is loaded, so Latin text stays Inter). Both SIL Open Font License,
+// bundled through @fontsource - no network at render time.
+export const fontFamily = "Inter, Heebo, sans-serif";
 
 export const FPS = 30;
 export const WIDTH = 1920;
@@ -33,6 +38,9 @@ export const ramp = (frame: number, start: number, dur = 12) =>
 /** Soft, non-bouncy entrance. */
 export const pop = (frame: number, start: number) =>
   !Number.isFinite(start) ? 0 : spring({ frame: frame - start, fps: FPS, config: { damping: 200, stiffness: 120 } });
+
+/** Languages written right to left (a video's `lang` in voiceover.json). */
+export const isRtl = (lang?: string) => !!lang && ["he", "ar", "fa", "ur", "yi"].includes(lang.split("-")[0]);
 
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 

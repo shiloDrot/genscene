@@ -20,10 +20,13 @@ or point them to the dashboard (`npm start`), which has buttons for both.
 
 - New or changed narration -> the `write-explainer-script` skill and
   `docs/writing-scripts.md`.
-- Screenshots of a website / web app -> the `capture-screens` skill and
+- Screenshots of a website / web app (or, on Windows, a desktop app) -> the `capture-screens` skill and
   `docs/screens.md`.
 - Building, voicing or rendering a video -> the `make-explainer-video` skill
   and `docs/making-a-video.md`.
+- Hebrew videos (`"lang": "he"`: right to left, Piper Noa voice, or
+  optional BlueTTS voices) ->
+  `docs/hebrew.md`.
 - Visual rules -> `docs/style-guide.md`. Colours only from `C`
   (`src/shared/colors.ts`, re-exported by `theme.ts`) (and `SCREEN` / `CALLOUT` for drawn app screens).
 

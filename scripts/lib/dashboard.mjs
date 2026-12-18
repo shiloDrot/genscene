@@ -18,6 +18,14 @@ import { workReport } from "./work.mjs";
 const ID = /^[a-z0-9][a-z0-9-]{0,60}$/;
 const KEY = /^[A-Za-z][\w-]{0,40}$/;
 const VOICES = ["af_heart", "af_bella", "af_nicole", "af_sarah", "af_sky", "am_michael", "am_fenrir", "am_adam", "bf_emma", "bf_isabella", "bm_george", "bm_lewis"];
+// Hebrew videos ("lang": "he" in voiceover.json) are voiced by Piper "Noa"
+// (scripts/tts-hebrew.py, the default) or a BlueTTS voice
+// (scripts/tts-hebrew-blue.py, set up with npm run setup-hebrew -- --blue).
+// Same list as in scripts/tts-kokoro.mjs.
+const BLUE_VOICES = ["maya", "noa", "lily", "tamar", "shira", "yael", "emma", "sara", "adam", "daniel", "david", "jonathan", "ethan", "michael", "ariel"];
+const HE_VOICES = ["he_noa", ...BLUE_VOICES.map((v) => `he_blue_${v}`)];
+const voicesFor = (lang) => (lang === "he" ? HE_VOICES : VOICES);
+const LANGS = ["en", "he"];
 
 export function dashboard() {
   let root = process.cwd();
@@ -83,6 +91,7 @@ function createApi(root) {
     const r = rel(file);
     const m = r.match(/^(?:src|public\/vo|public\/screens)\/([^/]+)\//);
     if (r.startsWith("src/shared/") || r === "src/Root.tsx") changed("*");
+    else if (r === "src/order.json") changed("order"); // no video by that name: only the list reloads
     else if (m) changed(m[1]);
   };
 
@@ -90,13 +99,33 @@ function createApi(root) {
   function rootSource() {
     return fs.readFileSync(abs("src", "Root.tsx"), "utf8");
   }
+  // The order videos are listed in: src/order.json, an array of ids. Only the
+  // order inside a folder matters. One file, so that reordering doesn't touch
+  // the videos' own files (which would mark their checks and renders stale).
+  const videoOrder = () => {
+    const list = readJson(abs("src", "order.json"), []);
+    return Array.isArray(list) ? list : [];
+  };
+  /** Every video: those in order.json first, in that order, then the rest by name. */
   function videoIds() {
+    const order = videoOrder();
+    const place = (id) => (order.includes(id) ? order.indexOf(id) : order.length);
     return fs
       .readdirSync(abs("src"), { withFileTypes: true })
       .filter((d) => d.isDirectory() && exists(abs("src", d.name, "voiceover.json")))
       .map((d) => d.name)
-      .sort();
+      .sort()
+      .sort((a, b) => place(a) - place(b));
   }
+
+  // "A / B /" -> "A/B": trimmed parts, no empty ones, at most 80 characters.
+  const cleanFolder = (f) =>
+    String(f ?? "")
+      .split("/")
+      .map((x) => x.replace(/\s+/g, " ").trim())
+      .filter(Boolean)
+      .join("/")
+      .slice(0, 80);
 
   function videoInfo(id, full = false) {
     const dir = abs("src", id);
@@ -116,10 +145,10 @@ function createApi(root) {
       const seconds = durations[s.key];
       let voice = "ok";
       if (seconds === undefined || !exists(wav)) voice = "missing";
-      else if (voiced?.scenes?.[s.key] !== undefined) voice = voiced.scenes[s.key] === s.text ? "ok" : "changed";
+      else if (voiced?.scenes?.[s.key] !== undefined) voice = voiced.scenes[s.key] === (s.say ?? s.text) ? "ok" : "changed";
       else if (mtime(wav) < scriptTime) voice = "changed";
       const voFrames = Math.ceil((seconds ?? Math.max(2, s.text.length / 15)) * FPS); // same estimate as sceneFrames()
-      const frames = LEAD + voFrames + TAIL;
+      const frames = LEAD + voFrames + TAIL + Math.round((s.hold ?? 0) * FPS);
       // A scene has a picture once the scene code names its key (`hook: Hook` in `scenes`); until then it shows its words.
       const built = new RegExp(`[{,\\s]${s.key}\\s*[:,}]`).test(source);
       const scene = { ...s, built, seconds: seconds ?? null, estimate: seconds === undefined, voice, start, frames, wav: exists(wav) ? `/vo/${id}/${s.key}.wav?t=${Math.round(mtime(wav))}` : null };
@@ -136,7 +165,9 @@ function createApi(root) {
       const meta = readJson(abs("public", "screens", id, `${c.name}.json`), null);
       return {
         name: c.name,
-        url: c.url,
+        url: c.url ?? c.readme,
+        // A local README newer than its screenshot means the capture is out of date.
+        source: c.readme && !/^https?:/i.test(c.readme) ? mtime(path.resolve(root, c.readme)) : 0,
         png: exists(png) ? `/screens/${id}/${c.name}.png?t=${Math.round(mtime(png))}` : null,
         time: mtime(png) || null,
         meta,
@@ -154,7 +185,7 @@ function createApi(root) {
     const stages = {
       script: scenes.length ? "ok" : "todo",
       voice: anyMissing ? "todo" : anyChanged ? "stale" : "ok",
-      screens: !captureList ? "none" : captures.some((c) => !c.png) ? "todo" : captures.some((c) => c.time < mtime(capturesFile)) ? "stale" : "ok",
+      screens: !captureList ? "none" : captures.some((c) => !c.png) ? "todo" : captures.some((c) => c.time < Math.max(mtime(capturesFile), c.source)) ? "stale" : "ok",
       code: registered && component ? "ok" : "todo",
       check: !check ? "todo" : check.time < inputs ? "stale" : check.ok ? "ok" : "failed",
       render: !render ? "todo" : render.time < inputs ? "stale" : "ok",
@@ -162,7 +193,7 @@ function createApi(root) {
 
     const draft = !scenes.some((s) => s.built);
     const title = typeof script.title === "string" && script.title.trim() ? script.title.trim() : null;
-    const info = { id, title, draft, scenes: full ? scenes : undefined, sceneCount: scenes.length, builtCount: scenes.filter((s) => s.built).length, seconds: totalFrames / FPS, estimated: scenes.some((s) => s.estimate), stages, poster: render?.poster ?? null, registered, component: component ? `src/${id}/${component}` : null };
+    const info = { id, title, folder: cleanFolder(script.folder) || null, lang: script.lang ?? "en", captions: script.captions !== false, voices: voicesFor(script.lang), draft, scenes: full ? scenes : undefined, sceneCount: scenes.length, builtCount: scenes.filter((s) => s.built).length, seconds: totalFrames / FPS, estimated: scenes.some((s) => s.estimate), stages, poster: render?.poster ?? null, registered, component: component ? `src/${id}/${component}` : null };
     if (!full) return info;
     const shots = readJson(path.join(dir, "shots.json"), null);
     const shotDir = abs("dist", id, "shots");
@@ -190,7 +221,8 @@ function createApi(root) {
     switch (cmd) {
       case "voice": {
         if (o.voice !== undefined) {
-          if (!VOICES.includes(o.voice)) throw new Error(`unknown voice ${o.voice}`);
+          const lang = readJson(abs("src", id, "voiceover.json"), {}).lang;
+          if (!voicesFor(lang).includes(o.voice)) throw new Error(`unknown voice ${o.voice}`);
           extra.push("--voice", o.voice);
         }
         if (o.speed !== undefined) {
@@ -221,6 +253,7 @@ function createApi(root) {
         return node("check.mjs", id, ...extra);
       case "publish":
         if (o.hardware) extra.push("--hardware");
+        if (o.fresh) extra.push("--fresh");
         return node("publish.mjs", id, ...extra);
       case "shots":
         return node("shots.mjs", id);
@@ -341,10 +374,55 @@ function createApi(root) {
       // Measured sentence starts only stay valid while the text is the same.
       const before = old.scenes.find((o) => o.key === s.key);
       if (before?.starts && before.text === text) out.starts = before.starts;
+      // So does the respelling the Hebrew voice reads.
+      if (before?.say && before.text === text) out.say = before.say;
       return out;
     });
     const eol = fs.readFileSync(file, "utf8").includes("\r\n") ? "\r\n" : "\n";
     fs.writeFileSync(file, (JSON.stringify({ ...old, scenes }, null, 2) + "\n").replace(/\n/g, eol));
+  }
+
+  /**
+   * The folder a video is listed in, in the dashboard and the studio:
+   * "folder" in voiceover.json, kept right after "title" (no key when
+   * unfiled). "/" nests folders ("Series/Part one").
+   */
+  function setFolder(id, folder) {
+    const file = abs("src", id, "voiceover.json");
+    const old = readJson(file, null);
+    if (!old) throw new Error(`no video ${id}`);
+    const name = cleanFolder(folder);
+    const { folder: _, ...rest } = old;
+    const next = {};
+    for (const [k, val] of Object.entries(rest)) {
+      if (k === "scenes" && name && !("folder" in next)) next.folder = name;
+      next[k] = val;
+      if (k === "title" && name) next.folder = name;
+    }
+    if (name && !("folder" in next)) next.folder = name;
+    const eol = fs.readFileSync(file, "utf8").includes("\r\n") ? "\r\n" : "\n";
+    fs.writeFileSync(file, (JSON.stringify(next, null, 2) + "\n").replace(/\n/g, eol));
+  }
+
+  /** Puts these videos (everything in one folder) in this order, in src/order.json. */
+  function setOrder(ids) {
+    const all = new Set(videoIds());
+    if (!Array.isArray(ids) || !ids.length || new Set(ids).size !== ids.length || ids.some((id) => !all.has(id))) throw new Error("ids: a list of videos, each one once");
+    // Ids of deleted videos drop out here too.
+    const rest = videoOrder().filter((id) => all.has(id) && !ids.includes(id));
+    fs.writeFileSync(abs("src", "order.json"), JSON.stringify([...rest, ...ids], null, 2) + "\n");
+  }
+
+  /** Subtitles on or off for the whole video: "captions": false in voiceover.json (no key when on). */
+  function setCaptions(id, on) {
+    if (typeof on !== "boolean") throw new Error("captions: true or false");
+    const file = abs("src", id, "voiceover.json");
+    const old = readJson(file, null);
+    if (!old) throw new Error(`no video ${id}`);
+    const { captions, ...rest } = old;
+    const next = on ? rest : { ...rest, captions: false };
+    const eol = fs.readFileSync(file, "utf8").includes("\r\n") ? "\r\n" : "\n";
+    fs.writeFileSync(file, (JSON.stringify(next, null, 2) + "\n").replace(/\n/g, eol));
   }
 
   /**
@@ -366,6 +444,8 @@ function createApi(root) {
     const scenes = paragraphs.map((text, i) => ({ key: `scene${i + 1}`, text }));
     // The name as typed ("How DNS works"); the id is its slug.
     const title = String(b.title ?? "").replace(/\s+/g, " ").trim().slice(0, 120);
+    const lang = b.lang ?? "en";
+    if (!LANGS.includes(lang)) throw new Error(`unknown language ${lang}`);
 
     const pascal = (/^\d/.test(id) ? "Video-" + id : id).split("-").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join("");
     const camel = pascal.charAt(0).toLowerCase() + pascal.slice(1);
@@ -393,7 +473,7 @@ function createApi(root) {
     ].join("\n");
 
     fs.mkdirSync(dir);
-    fs.writeFileSync(path.join(dir, "voiceover.json"), JSON.stringify(title ? { id, title, scenes } : { id, scenes }, null, 2) + "\n");
+    fs.writeFileSync(path.join(dir, "voiceover.json"), JSON.stringify({ id, ...(title && { title }), ...(lang !== "en" && { lang }), scenes }, null, 2) + "\n");
     fs.writeFileSync(path.join(dir, "durations.json"), "{}\n");
     fs.writeFileSync(path.join(dir, `${pascal}.tsx`), component);
 
@@ -470,6 +550,11 @@ function createApi(root) {
         return;
       }
       if (p === "/api/videos" && req.method === "GET") return json(res, 200, { videos: videoIds().map((id) => videoInfo(id)), voices: VOICES, root });
+      if (p === "/api/order" && req.method === "PUT") {
+        setOrder((await body(req)).ids);
+        changed("order");
+        return json(res, 200, { ok: true });
+      }
       if (p === "/api/videos" && req.method === "POST") {
         const made = createVideo(await body(req));
         changed(made.id);
@@ -483,6 +568,16 @@ function createApi(root) {
       }
       if ((m = p.match(/^\/api\/videos\/([^/]+)\/voiceover$/)) && req.method === "PUT" && ID.test(m[1])) {
         saveVoiceover(m[1], await body(req));
+        changed(m[1]);
+        return json(res, 200, { ok: true });
+      }
+      if ((m = p.match(/^\/api\/videos\/([^/]+)\/folder$/)) && req.method === "PUT" && ID.test(m[1])) {
+        setFolder(m[1], (await body(req)).folder);
+        changed(m[1]);
+        return json(res, 200, { ok: true });
+      }
+      if ((m = p.match(/^\/api\/videos\/([^/]+)\/captions$/)) && req.method === "PUT" && ID.test(m[1])) {
+        setCaptions(m[1], (await body(req)).captions);
         changed(m[1]);
         return json(res, 200, { ok: true });
       }

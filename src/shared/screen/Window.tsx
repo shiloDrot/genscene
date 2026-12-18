@@ -50,6 +50,8 @@ export const Window: React.FC<{
           padding: "0 18px",
           gap: 10,
           fontFamily,
+          // The window bar keeps its usual layout in a right-to-left video.
+          direction: "ltr",
         }}
       >
         {["#ff5f57", "#febc2e", "#28c840"].map((c) => (

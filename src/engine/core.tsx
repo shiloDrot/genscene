@@ -45,6 +45,8 @@ export type CompositionDef = {
   fps: number;
   width: number;
   height: number;
+  /** Where the studio lists it ("Series/Part"; "/" nests). Unset: at the top level. */
+  folder?: string;
   /** Named points on the timeline, shown under the studio's scrub bar (e.g. scene starts). */
   markers?: { frame: number; label: string }[];
 };
@@ -146,6 +148,12 @@ const SeriesRoot: React.FC<{ children?: React.ReactNode }> = ({ children }) => {
     return el;
   });
   return <>{items}</>;
+};
+
+/** Shows its children stuck at `frame` (counted like the enclosing Sequence's), e.g. a still from a video drawn inside another. */
+export const Freeze: React.FC<{ frame: number; children?: React.ReactNode }> = ({ frame, children }) => {
+  const t = useTimeline();
+  return <TimelineContext.Provider value={{ ...t, frame }}>{children}</TimelineContext.Provider>;
 };
 
 /** Plays its <Series.Sequence> children one after another. */
@@ -302,6 +310,25 @@ export async function waitForAssets() {
     clearTimeout(timer);
   }
 }
+
+/**
+ * Holds the render until continueRender(handle): for a component that has to
+ * measure its own layout (after fonts load) before its frames are right.
+ * The release waits a moment more so React can draw the measured state.
+ */
+const holds = new Map<number, () => void>();
+let nextHold = 0;
+export const delayRender = (label = "delayRender") => {
+  const handle = nextHold++;
+  const p = new Promise<void>((resolve) => holds.set(handle, () => setTimeout(resolve, 50)));
+  pending.set(p, label);
+  p.then(() => pending.delete(p));
+  return handle;
+};
+export const continueRender = (handle: number) => {
+  holds.get(handle)?.();
+  holds.delete(handle);
+};
 
 /** An <img> the renderer waits for, so a frame is never captured half-loaded. */
 export const Img: React.FC<React.ImgHTMLAttributes<HTMLImageElement>> = (props) => {

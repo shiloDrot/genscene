@@ -24,3 +24,23 @@ export const Screenshot: React.FC<{ src: string; rect: Rect; fit?: "cover" | "co
     style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, objectFit: fit, objectPosition: "top left", ...style }}
   />
 );
+
+/**
+ * A tall full-page capture (a README, a long page) seen through `rect`,
+ * scrolled down by `scrollY` page CSS px - get it from `pageScroll()` and
+ * give the same value to `placeCapture(meta, rect, scrollY)` for callouts.
+ */
+export const ScrollingScreenshot: React.FC<{ src: string; meta: { width: number; height: number }; rect: Rect; scrollY?: number; style?: React.CSSProperties }> = ({
+  src,
+  meta,
+  rect,
+  scrollY = 0,
+  style,
+}) => {
+  const k = Math.max(rect.w / meta.width, rect.h / meta.height);
+  return (
+    <div data-check="scroll" style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, overflow: "hidden", ...style }}>
+      <Img src={staticFile(src)} style={{ position: "absolute", left: 0, top: -scrollY * k, width: meta.width * k, height: meta.height * k }} />
+    </div>
+  );
+};

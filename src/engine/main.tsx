@@ -14,8 +14,10 @@ declare global {
     __engine?: {
       ready: boolean;
       error?: string;
-      comp?: { id: string; width: number; height: number; fps: number; durationInFrames: number };
+      comp?: { id: string; width: number; height: number; fps: number; durationInFrames: number; markers?: { frame: number; label: string }[] };
       setFrame?: (frame: number) => Promise<void>;
+      fingerprints?: (from: number, to: number) => Promise<string[]>;
+      styles?: () => Promise<string>;
       audio?: () => ReturnType<typeof getAudioPlacements>;
     };
   }
@@ -23,6 +25,42 @@ declare global {
 
 /** Loads every @font-face declared (Inter, JetBrains Mono), so the first frame already has them. */
 const loadFonts = () => Promise.all([...document.fonts].map((f) => f.load().catch(() => {})));
+
+/** First 128 bits of the SHA-256 of `data`, as hex. */
+const sha = async (data: string | ArrayBuffer) => {
+  const bytes = typeof data === "string" ? new TextEncoder().encode(data) : data;
+  const d = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+  return [...d.slice(0, 16)].map((b) => b.toString(16).padStart(2, "0")).join("");
+};
+
+// Files a frame shows: <img src>, SVG <image href>, CSS url(...). A frame's
+// fingerprint covers their bytes, so a recaptured screenshot under the same
+// name counts as a change.
+const ASSET_URL = /\s(?:src|href)="([^"#][^"]*)"|url\((?:&quot;|["'])?([^"')&]+)/g;
+const assetHashes = new Map<string, Promise<string>>();
+const assetHash = (raw: string) => {
+  const url = new URL(raw.replaceAll("&amp;", "&"), location.href);
+  if (url.origin !== location.origin) return Promise.resolve(raw); // data: or another site: the URL itself
+  const key = url.href;
+  if (!assetHashes.has(key)) {
+    assetHashes.set(key, fetch(key).then((r) => (r.ok ? r.arrayBuffer().then(sha) : `missing ${key}`)));
+  }
+  return assetHashes.get(key)!;
+};
+
+/**
+ * What a frame shows, as a hash: its HTML plus the files it uses. Two frames
+ * with the same fingerprint look the same - the renderer encodes such a run
+ * once, and reuses a whole scene's chunk from an earlier render when every
+ * fingerprint in it matches.
+ */
+const fingerprint = async (root: HTMLElement) => {
+  const html = root.innerHTML;
+  const urls = new Set<string>();
+  for (const m of html.matchAll(ASSET_URL)) urls.add(m[1] ?? m[2]);
+  const files = await Promise.all([...urls].sort().map(assetHash));
+  return sha(html + "\n" + files.join("\n"));
+};
 
 const params = new URLSearchParams(location.search);
 const renderId = params.get("render");
@@ -53,11 +91,33 @@ if (renderId) {
         flushSync(() => root.render(<Host />));
         await waitForAssets();
         Object.assign(window.__engine!, {
-          comp: { id: comp.id, width: comp.width, height: comp.height, fps: comp.fps, durationInFrames: comp.durationInFrames },
+          comp: { id: comp.id, width: comp.width, height: comp.height, fps: comp.fps, durationInFrames: comp.durationInFrames, markers: comp.markers },
           setFrame: async (n: number) => {
             flushSync(() => setFrame(n));
             await waitForAssets();
           },
+          fingerprints: async (from: number, to: number) => {
+            const out: string[] = [];
+            for (let n = from; n < to; n++) {
+              flushSync(() => setFrame(n));
+              await waitForAssets();
+              out.push(await fingerprint(el));
+            }
+            return out;
+          },
+          // The page's CSS (fonts, global rules): part of every chunk's key.
+          styles: () =>
+            sha(
+              [...document.styleSheets]
+                .map((s) => {
+                  try {
+                    return [...s.cssRules].map((r) => r.cssText).join("\n");
+                  } catch {
+                    return s.href ?? "";
+                  }
+                })
+                .join("\n"),
+            ),
           audio: getAudioPlacements,
           ready: true,
         });

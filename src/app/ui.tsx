@@ -157,6 +157,12 @@ export const doing = (j: Job) => `${DOING[j.cmd] ?? j.label}${j.status === "queu
 /** Kokoro voice ids, in words: "af_heart" -> "Heart - US, female". */
 const ACCENT: Record<string, string> = { a: "US", b: "UK", e: "Spanish", f: "French", h: "Hindi", i: "Italian", j: "Japanese", p: "Portuguese", z: "Chinese" };
 export const voiceLabel = (id: string) => {
+  if (id === "he_noa") return "Noa - Hebrew, female (Piper)";
+  const blue = id.match(/^he_blue_(\w+)$/);
+  if (blue) {
+    const male = ["adam", "daniel", "david", "jonathan", "ethan", "michael", "ariel"].includes(blue[1]);
+    return `${blue[1].charAt(0).toUpperCase()}${blue[1].slice(1)} - Hebrew, ${male ? "male" : "female"} (BlueTTS)`;
+  }
   const m = id.match(/^([a-z])([fm])_(\w+)$/);
   if (!m) return id;
   return `${m[3].charAt(0).toUpperCase()}${m[3].slice(1)} - ${ACCENT[m[1]] ?? m[1]}, ${m[2] === "f" ? "female" : "male"}`;

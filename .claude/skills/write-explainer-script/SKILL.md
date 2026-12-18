@@ -17,6 +17,10 @@ animation is timed off its sentences. Read `docs/writing-scripts.md` and
    If they gave a website, capture a probe and read its element list (see
    the `capture-screens` skill) before writing, so the narration uses the
    real names of buttons, fields and pages.
+   If the video explains a README, read the README itself and capture it
+   (`npm run capture -- --readme <path> --id <id> --name probe`, see
+   "README files" in `docs/screens.md`); the probe's element list names
+   every section and code block a scene can scroll to and point at.
 
 2. **Plan the structure.**
    - Short (30-90 s): 4-8 scenes, one idea each.
@@ -26,6 +30,9 @@ animation is timed off its sentences. Read `docs/writing-scripts.md` and
    - The first scene states the topic in its first sentence (the
      `TaskBanner`). The last scene is the closing card.
    - Give each scene a short `key` (`hook`, `ch1`, `search`, `closing`).
+
+   - Hebrew video: add `"lang": "he"`, write plain Hebrew (no niqqud needed),
+     numbers as words, keys and id in English letters (`docs/hebrew.md`).
 
 3. **Write the narration.**
    - ~150 words per minute. Count as you go.
@@ -55,6 +62,8 @@ animation is timed off its sentences. Read `docs/writing-scripts.md` and
    - `src/<id>/voiceover.json`:
      `{ "id": "<id>", "scenes": [{ "key": "...", "text": "..." }, ...] }`.
      Add `"caption"` only for words spelled differently for the voice.
+     A part of a series: add the series' `"folder"` (copy it from an
+     earlier episode's voiceover.json) so it is listed with the others.
 
 8. **Show the user the full transcript and the estimated length, and stop.**
    Don't build the video until they approve the wording - changing words

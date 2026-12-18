@@ -17,7 +17,7 @@ export const DraftScene: React.FC<SceneProps & { name: string }> = ({ text, voFr
   const p = pop(frame, at[i]);
   return (
     <Stage>
-      <div style={{ position: "absolute", left: 160, top: 120, fontSize: 28, fontWeight: 600, color: C.accent, letterSpacing: 2 }}>
+      <div style={{ position: "absolute", insetInlineStart: 160, top: 120, fontSize: 28, fontWeight: 600, color: C.accent, letterSpacing: 2 }}>
         DRAFT - {name.toUpperCase()}
       </div>
       <div style={{ position: "absolute", left: 160, right: 160, top: 300, fontSize: 64, fontWeight: 700, lineHeight: 1.25, opacity: p, transform: `translateY(${(1 - p) * 24}px)` }}>

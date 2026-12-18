@@ -2,14 +2,32 @@ import React from "react";
 import { AbsoluteFill, Audio, Sequence, Series, staticFile, useCurrentFrame } from "../engine";
 import { Caption } from "./Caption";
 import { DraftScene } from "./DraftScene";
-import { C, FPS, LEAD, ramp, TAIL } from "./theme";
+import { C, FPS, HEIGHT, isRtl, LEAD, ramp, STAGE_HEIGHT, TAIL } from "./theme";
 
 export type SceneProps = { text: string; voFrames: number; frames: number };
 // `caption`, when set, is what the subtitles show instead of `text` - for a
 // word spelled out for the voice (e.g. voice "sequel" while the caption shows "SQL").
 // `starts`, when set, is each sentence's measured start in the audio, in
 // seconds - for a scene whose pauses throw the character-count estimate off.
-export type VoiceoverScript = { id: string; title?: string; scenes: { key: string; text: string; caption?: string; starts?: number[] }[] };
+// `say`, when set, is what the voice reads instead of `text` (Hebrew: a word
+// respelled, or its sounds in [[IPA]], to fix a misreading); captions,
+// beats and phraseAt() still use `text`.
+// `lang` is the video's language ("en" when missing; "he" = Hebrew): it picks
+// the voice in `npm run voice` and, for Hebrew, makes the video right to left.
+// `hold`, when set, keeps the scene's picture on screen for that many seconds
+// after the voice ends, in silence - e.g. the closing card under a YouTube end
+// screen (its elements sit over the last 5-20 s of the video).
+// `captions: false` leaves out the subtitles (and the empty band they leave
+// at the bottom: the picture moves down to the middle of the frame).
+export type VoiceoverScript = {
+  id: string;
+  title?: string;
+  /** Where the dashboard and the studio list it ("Series/Part"); not shown in the video. */
+  folder?: string;
+  lang?: string;
+  captions?: boolean;
+  scenes: { key: string; text: string; caption?: string; say?: string; starts?: number[]; hold?: number }[];
+};
 /** A scene's measured sentence starts as scene frames, or undefined to estimate. */
 export const sentenceFrames = (starts?: number[]) => starts?.map((t) => LEAD + Math.round(t * FPS));
 export type Durations = Record<string, number>;
@@ -19,23 +37,23 @@ export type Durations = Record<string, number>;
  * voiceover.json) gets an estimate from its text - about 15 characters a
  * second - so the studio still plays it; `npm run voice` makes it exact.
  */
-export const sceneFrames = (seconds: number | undefined, text = "") => {
+export const sceneFrames = (seconds: number | undefined, text = "", hold = 0) => {
   const voFrames = Math.ceil((seconds ?? Math.max(2, text.length / 15)) * FPS);
-  return { voFrames, frames: LEAD + voFrames + TAIL };
+  return { voFrames, frames: LEAD + voFrames + TAIL + Math.round(hold * FPS) };
 };
 
 /** Where each scene starts, labelled by its key - the studio shows these under the scrub bar. */
 export const sceneMarkers = (script: VoiceoverScript, durations: Durations) => {
   let frame = 0;
-  return script.scenes.map(({ key, text }) => {
+  return script.scenes.map(({ key, text, hold }) => {
     const m = { frame, label: key };
-    frame += sceneFrames(durations[key], text).frames;
+    frame += sceneFrames(durations[key], text, hold).frames;
     return m;
   });
 };
 
 export const totalFrames = (script: VoiceoverScript, durations: Durations) =>
-  script.scenes.reduce((n, s) => n + sceneFrames(durations[s.key], s.text).frames, 0);
+  script.scenes.reduce((n, s) => n + sceneFrames(durations[s.key], s.text, s.hold).frames, 0);
 
 const Fade: React.FC<{ frames: number; fadeIn?: boolean; fadeOut?: boolean; children: React.ReactNode }> = ({ frames, fadeIn = true, fadeOut = true, children }) => {
   const frame = useCurrentFrame();
@@ -49,7 +67,9 @@ const Fade: React.FC<{ frames: number; fadeIn?: boolean; fadeOut?: boolean; chil
  * session screen on stage across them); `joined` lists scenes that continue
  * the previous one's picture, so neither fades at that boundary (no blink
  * of the same screen); `muted` drops the voiceover, for a
- * video shown inside another one; `captions={false}` leaves out the subtitles.
+ * video shown inside another one; `captions={false}` leaves out the subtitles
+ * (default: the script's `captions`, on unless it is false) and moves the
+ * picture down by half the caption band, so it sits in the middle of the frame.
  * A scene key with no entry in `scenes` shows its words (DraftScene) until
  * it gets a picture.
  */
@@ -61,11 +81,14 @@ export const ExplainerVideo: React.FC<{
   joined?: string[];
   muted?: boolean;
   captions?: boolean;
-}> = ({ script, durations, scenes, fade = true, joined = [], muted = false, captions = true }) => (
-  <AbsoluteFill style={{ backgroundColor: C.bg }}>
+}> = ({ script, durations, scenes, fade = true, joined = [], muted = false, captions = script.captions !== false }) => (
+  // dir/lang reach every scene: in a Hebrew video, text and flex rows run right
+  // to left (absolute left/top positions don't flip - see docs/style-guide.md).
+  <AbsoluteFill style={{ backgroundColor: C.bg }} dir={isRtl(script.lang) ? "rtl" : "ltr"} lang={script.lang ?? "en"}>
+    <AbsoluteFill style={{ transform: captions ? undefined : `translateY(${(HEIGHT - STAGE_HEIGHT) / 2}px)` }}>
     <Series>
-      {script.scenes.map(({ key, text, caption, starts }, i) => {
-        const { voFrames, frames } = sceneFrames(durations[key], text);
+      {script.scenes.map(({ key, text, caption, starts, hold }, i) => {
+        const { voFrames, frames } = sceneFrames(durations[key], text, hold);
         const Scene = scenes[key] ?? ((p: SceneProps) => <DraftScene {...p} name={key} />);
         return (
           <Series.Sequence key={key} durationInFrames={frames} name={key}>
@@ -86,5 +109,6 @@ export const ExplainerVideo: React.FC<{
         );
       })}
     </Series>
+    </AbsoluteFill>
   </AbsoluteFill>
 );

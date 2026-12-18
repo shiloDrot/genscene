@@ -1,5 +1,6 @@
 import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { ago, api, Job, VideoDetail } from "./api";
+import { folderPaths } from "../engine/folders";
 import { StatsTab } from "./StatsTab";
 import { Badge, Button, DOING, doing, Mark, Progress, Prompt, Spinner, StepName, STEPS, stepDetail, stepStates, tail, UI, voiceLabel } from "./ui";
 
@@ -83,6 +84,42 @@ function useDrafts(id: string, saved: Draft[]) {
 
 // ---------------------------------------------------------------- page
 
+/**
+ * The folder the video is listed in (the dashboard's home and the studio).
+ * Type a new name or pick one in use; "/" nests. Saved on Enter or leaving
+ * the box; empty takes it out of its folder.
+ */
+const FolderField: React.FC<{ v: VideoDetail }> = ({ v }) => {
+  const ctx = useContext(AppContext);
+  const [value, setValue] = useState(v.folder ?? "");
+  const [known, setKnown] = useState<string[]>([]);
+  useEffect(() => setValue(v.folder ?? ""), [v.folder]);
+  const save = () => {
+    if (value.trim() === (v.folder ?? "")) return;
+    api.setFolder(v.id, value).catch((e) => ctx.notify((e as Error).message, true));
+  };
+  return (
+    <label className="muted" style={{ fontSize: 13, display: "flex", alignItems: "center", gap: 6 }} title='Where this video is listed. "/" makes a folder inside a folder.'>
+      Folder
+      <input
+        value={value}
+        placeholder="none"
+        list="genscene-folders"
+        onFocus={() => api.videos().then((r) => setKnown(folderPaths(r.videos.map((x) => x.folder))), () => {})}
+        onChange={(e) => setValue(e.target.value)}
+        onBlur={save}
+        onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
+        style={{ font: "inherit", fontSize: 13, padding: "3px 8px", border: `1px solid ${UI.line}`, borderRadius: 6, width: 220 }}
+      />
+      <datalist id="genscene-folders">
+        {known.map((f) => (
+          <option key={f} value={f} />
+        ))}
+      </datalist>
+    </label>
+  );
+};
+
 export const VideoPage: React.FC<{ id: string; tab: string }> = ({ id, tab: tabParam }) => {
   const ctx = useContext(AppContext);
   const [v, setV] = useState<VideoDetail | null>(null);
@@ -109,6 +146,7 @@ export const VideoPage: React.FC<{ id: string; tab: string }> = ({ id, tab: tabP
           {v.estimated ? "about " : ""}
           {Math.floor(v.seconds / 60)}:{String(Math.round(v.seconds % 60)).padStart(2, "0")} - {v.scenes.length} scenes
         </span>
+        <FolderField v={v} />
         <button className="linkbtn" style={{ marginLeft: "auto" }} onClick={() => setTab(tab === "stats" ? "voice" : "stats")} title="Tokens and price of the Claude Code requests that made this video">
           {tab === "stats" ? "← Back to the steps" : "Stats: tokens and price"}
         </button>
@@ -220,7 +258,9 @@ const ScriptTab: React.FC<{
   onSaved: (fresh: VideoDetail) => void;
 }> = ({ v, saved, drafts, dirty, change, discard, onSaved }) => {
   const ctx = useContext(AppContext);
-  const [voice, setVoice] = useState(v.voice?.voice ?? "af_heart");
+  const hebrew = v.lang === "he";
+  const voices = v.voices ?? ctx.voices;
+  const [voice, setVoice] = useState(v.voice?.voice ?? voices[0]);
   const [speed, setSpeed] = useState(v.voice?.speed ?? 1);
   const [samples, setSamples] = useState<{ voice: string; url: string }[] | null>(null);
   const [renaming, setRenaming] = useState<{ uid: string; original: string } | null>(null);
@@ -376,7 +416,7 @@ const ScriptTab: React.FC<{
                   <Prompt text={`In ${v.component ?? `src/${v.id}/`}, rename the scene key "${s!.key}" to "${d.key}".`} />
                 </div>
               )}
-              <textarea aria-label={`Scene ${i + 1} narration`} value={d.text} onChange={(e) => update(i, { text: e.target.value })} rows={Math.max(2, Math.ceil(d.text.length / 110))} style={{ width: "100%", resize: "vertical", fontSize: 16 }} />
+              <textarea dir="auto" aria-label={`Scene ${i + 1} narration`} value={d.text} onChange={(e) => update(i, { text: e.target.value })} rows={Math.max(2, Math.ceil(d.text.length / 110))} style={{ width: "100%", resize: "vertical", fontSize: 16 }} />
               {d.caption !== undefined ? (
                 <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 6 }}>
                   <label htmlFor={`cap-${d.uid}`} className="muted" style={{ fontSize: 13, width: 70 }}>
@@ -435,7 +475,8 @@ const ScriptTab: React.FC<{
           {dirty && problem && <span style={{ fontSize: 13, color: UI.bad, fontWeight: 600 }}>{problem}</span>}
           <span className="muted" style={{ fontSize: 13 }}>
             Saves, then reads the changed scenes aloud on this computer. Ctrl+S does the same.
-            {!v.voice && " The first time downloads the voice model (~330 MB)."}
+            {!v.voice && !hebrew && " The first time downloads the voice model (~330 MB)."}
+            {!v.voice && hebrew && " Hebrew needs a one-time setup first: npm run setup-hebrew (see docs/hebrew.md)."}
           </span>
         </div>
         <details className="card" style={{ padding: 14 }} open={voiceSettingsChanged || undefined}>
@@ -447,7 +488,7 @@ const ScriptTab: React.FC<{
             <label style={{ display: "flex", gap: 8, alignItems: "center" }}>
               <span style={{ width: 50 }}>Voice</span>
               <select value={voice} onChange={(e) => setVoice(e.target.value)} style={{ flex: 1, minWidth: 0 }}>
-                {ctx.voices.map((x) => (
+                {voices.map((x) => (
                   <option key={x} value={x}>
                     {voiceLabel(x)}
                   </option>
@@ -479,10 +520,14 @@ const ScriptTab: React.FC<{
             </Button>
             {dirty && <span className="muted" style={{ fontSize: 13 }}>Save your edits first.</span>}
             <span className="muted" style={{ fontSize: 13 }}>
-              Kokoro, on this computer. The first run downloads the voice model (~330 MB).
+              {hebrew
+                ? voice.startsWith("he_blue_")
+                  ? "BlueTTS, on this computer. Set up once with npm run setup-hebrew -- --blue (~1.5 GB). Say in the video's description that the voice is AI-generated - see docs/hebrew.md."
+                  : "Piper Noa, on this computer. Set up once with npm run setup-hebrew - see docs/hebrew.md. More Hebrew voices: BlueTTS (npm run setup-hebrew -- --blue)."
+                : "Kokoro, on this computer. The first run downloads the voice model (~330 MB)."}
             </span>
-            <b style={{ marginTop: 4 }}>Hear the voices</b>
-            {samples === null ? (
+            {!hebrew && <b style={{ marginTop: 4 }}>Hear the voices</b>}
+            {hebrew ? null : samples === null ? (
               <span className="muted" style={{ fontSize: 13 }}>
                 Looking for samples...
               </span>
@@ -673,6 +718,15 @@ const VideoTab: React.FC<{ v: VideoDetail }> = ({ v }) => {
           {job ? doing(job) : r ? "Render again" : "Render the video"}
         </Button>
         {cantRender && <span style={{ fontSize: 13, color: UI.warn }}>{cantRender}</span>}
+        <label style={{ fontSize: 13, display: "flex", alignItems: "center", gap: 6 }} title="Turns the subtitles on or off for the whole video: the preview, the check and the render">
+          <input
+            type="checkbox"
+            checked={v.captions}
+            disabled={!!job}
+            onChange={(e) => api.setCaptions(v.id, e.target.checked).catch((err) => ctx.notify((err as Error).message, true))}
+          />
+          Subtitles
+        </label>
         {job && (
           <div style={{ display: "flex", flexDirection: "column", gap: 8, fontSize: 13 }} aria-live="polite">
             <span>

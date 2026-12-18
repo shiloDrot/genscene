@@ -1,0 +1,147 @@
+# Hebrew videos
+
+A video can be in Hebrew: Hebrew narration and voice, Hebrew captions and
+labels, laid out right to left.
+
+## The voices and their licences
+
+Two engines, both run on your computer:
+
+| | Piper Noa (`he_noa`, the default) | BlueTTS (`he_blue_<name>`) |
+|---|---|---|
+| Voices | 1, female | 15: maya, noa, lily, tamar, shira, yael, emma, sara (female); adam, daniel, david, jonathan, ethan, michael, ariel (male) |
+| Numbers, English words | no - spell them in Hebrew letters | yes - read as written |
+| Setup | `npm run setup-hebrew`, ~180 MB | `npm run setup-hebrew -- --blue`, ~1.5 GB, Python 3.12+ |
+| Sound | clear, flat | richer model, 44.1 kHz - compare by ear |
+| Speed | very fast | ~2x faster than real time on a CPU |
+| Licence | CC BY 4.0 (credit) | MIT, but its audio decoder is OpenRAIL-M (rules, below) |
+
+Hear them all before you pick: `npm run voice-samples -- --lang he` writes
+one clip per voice that is set up to `out/voice-samples/he/`.
+
+### Piper Noa
+
+[Piper "Noa"](https://huggingface.co/thewh1teagle/piper-he-noa)
+(by thewh1teagle). Plain Hebrew is
+turned into sounds by [renikud](https://github.com/renikud/renikud), the
+phoneme convention Noa was trained on.
+
+- **Noa** and **renikud**: CC BY 4.0 - free, commercial use included, as
+  long as you credit them where you publish, e.g. in the video description:
+
+  > Hebrew voice: Piper "Noa" by thewh1teagle (CC BY 4.0); Hebrew phonemes:
+  > renikud by Melichov, Kolani and Alper (CC BY 4.0).
+
+- **piper-tts**, the engine: GPL-3.0. GenScene runs it as a separate program
+  and doesn't include its code, so GenScene stays MIT.
+- Noa was trained on Hebrew speech generated with Chatterbox (MIT) from
+  Knesset sentences; the card states no licence for that data beyond the
+  voice's own CC BY 4.0.
+
+It is a simple, fast voice: clear, but flatter than the English one.
+
+### BlueTTS
+
+[BlueTTS](https://bluetts.com/) by Max Melichov
+([code](https://github.com/maxmelichov/BlueTTS), the
+[BlueV3 model](https://huggingface.co/notmax123/BlueV3-onnx)), a
+Hebrew-first model. Plain Hebrew becomes sounds through RenikudPlus; numbers,
+dates, prices, acronyms and English words are read too.
+
+- **Code** (`blue-onnx`, `renikud-plus`): MIT. **Model graphs**: MIT.
+  **RenikudPlus model**: Apache-2.0. **Voices**: CC BY 4.0 (LibriTTS-R
+  speakers) - credit them.
+- **The audio decoder** (`tools/blue/onnx/vocoder.onnx`, fine-tuned from
+  Supertone's Supertonic-3) is under the **BigScience OpenRAIL-M** licence
+  (`tools/blue/LICENSE.OpenRAIL-M`). Free, commercial use included, but not
+  for certain uses: unlawful use, harming minors, harmful disinformation,
+  defamation or harassment, impersonating people without their consent,
+  medical advice, and more (Attachment A of the licence). One rule touches
+  every video: **content must say clearly that it is machine-generated**.
+  Put it in the description, e.g.:
+
+  > Narration: AI-generated voice (BlueTTS, BlueV3 by Max Melichov; voice
+  > "maya" from LibriTTS-R, CC BY 4.0).
+
+  Because of these rules it is not an open-source licence, so BlueTTS is
+  optional: GenScene never ships it, and Noa stays the default.
+- `espeak-ng` (GPL-3.0) comes with `blue-onnx`; like Piper it runs only in
+  that separate Python program.
+- The Hebrew voices score lower than the English ones in the model card's
+  own tests (naturalness 3.56 vs 4.43 out of 5). Compare by ear.
+
+## Setup (once)
+
+No account or token. Everything goes in `tools/` (gitignored). Run it again
+any time; it skips what is there. (Hugging Face may print "unauthenticated
+requests" - harmless, ignore it.)
+
+```bash
+npm run setup-hebrew              # Piper Noa: Python 3.10+, ~180 MB
+npm run setup-hebrew -- --blue    # BlueTTS: Python 3.12+, ~1.5 GB
+```
+
+- Noa: a Python environment `tools/.venv-piper` with `piper-tts` and
+  `renikud-onnx`, and the Noa and renikud models in `tools/piper-voices/`.
+- BlueTTS: a Python environment `tools/.venv-blue` with `blue-onnx`, and the
+  BlueV3 model (a fixed revision, only what a CPU needs) in `tools/blue/`.
+
+## Making one
+
+Add `"lang": "he"` to `voiceover.json` (or pick **Hebrew** under **+ New
+video** in the dashboard). Everything else is the same as an English video:
+
+```json
+{
+  "id": "hebrew-hello",
+  "lang": "he",
+  "scenes": [
+    { "key": "hook", "text": "ככה עובד מטמון. הוא שומר עותק של תשובות איטיות קרוב אליך." }
+  ]
+}
+```
+
+`src/hebrew-hello/` is a complete example.
+
+- Folder and scene keys stay in English letters (`hebrew-hello`, `hook`).
+- `npm run voice -- <id>` uses Noa (`he_noa`) unless you pick another
+  voice: `--voice he_blue_maya`, or **Voice** in the dashboard. The voice
+  sticks for later runs from the dashboard. `--speed` works.
+- Write `text` in plain Hebrew - it's what the captions show. No niqqud
+  needed.
+- **With Noa, numbers and English words in Hebrew letters** ("עשרים",
+  "איי-פי-איי"): Noa never learned to say digits or Latin letters and
+  garbles them. `npm run voice` warns when a scene has any. BlueTTS reads
+  "20", "API" and "iPhone" as written.
+- The voice prints the sounds (IPA) it read for each scene:
+
+  ```
+  hook: 7.54s
+    read as: kˈaχa ʔovˈed matmˈon. ...
+  ```
+
+  If a word comes out wrong, give the scene a `"say"`: the voice reads it
+  instead of `text`, while captions and timing still use `text`. Respell
+  the word, or write its exact sounds in `[[...]]` (both engines):
+
+  ```json
+  { "key": "hook", "text": "שלום לכולם.", "say": "[[ʃalˈom]] לכולם." }
+  ```
+
+  Editing `text` in the dashboard drops a `say` that no longer matches it.
+
+## How the picture changes
+
+`ExplainerVideo` sets `dir="rtl"` and `lang="he"` on the whole video:
+
+- Text aligns right, and mixed Hebrew/English lines order correctly.
+- Flex rows run right to left, so a row of steps or icons starts on the
+  right. Arrows don't flip by themselves: draw "forward" pointing left
+  (`<Arrow angle={180} />`).
+- Positions set with `left:` / `x` don't move. Use `insetInlineStart` /
+  `insetInlineEnd` (or mirror `x` as `WIDTH - x - w`) for things that should
+  sit on the reading side, and `<Text anchor="right">` for a label that hangs
+  from `x`.
+- Hebrew letters use Heebo (OFL), Latin letters stay Inter.
+- Code views, terminals and the window bar stay left to right.
+- Captured websites are screenshots - capture the Hebrew version of the site.

@@ -1,5 +1,5 @@
 import React from "react";
-import { C } from "./theme";
+import { C, fontFamily } from "./theme";
 
 type P = { size: number; color?: string; style?: React.CSSProperties };
 
@@ -122,7 +122,7 @@ export const BusIcon: React.FC<P & { label?: string }> = ({ size, color = C.acce
     <circle cx={20} cy={48} r={7} fill={C.ink} />
     <circle cx={60} cy={48} r={7} fill={C.ink} />
     {label && (
-      <text x={40} y={40} textAnchor="middle" fontSize={13} fontWeight={700} fill={C.bg} fontFamily="Inter, sans-serif">
+      <text x={40} y={40} textAnchor="middle" fontSize={13} fontWeight={700} fill={C.bg} fontFamily={fontFamily}>
         {label}
       </text>
     )}
@@ -137,6 +137,24 @@ export const Database: React.FC<P> = ({ size, color = C.ink, style }) => (
     <path d="M6 18 V82 Q6 94 40 94 Q74 94 74 82 V18" fill={C.card} stroke={color} strokeWidth={6} />
     <ellipse cx={40} cy={18} rx={34} ry={12} fill={C.card} stroke={color} strokeWidth={6} />
     <path d="M6 40 Q6 52 40 52 Q74 52 74 40 M6 62 Q6 74 40 74 Q74 74 74 62" fill="none" stroke={color} strokeWidth={6} />
+  </svg>
+);
+
+/** Object storage: an open bucket of files. */
+export const Bucket: React.FC<P> = ({ size, color = C.ink, style }) => (
+  <svg data-icon="Bucket" width={size} viewBox="0 0 100 100" style={style}>
+    <rect x={26} y={8} width={22} height={28} rx={3} fill={C.accentSoft} stroke={C.accent} strokeWidth={5} />
+    <rect x={52} y={14} width={22} height={22} rx={3} fill={C.accentSoft} stroke={C.accent} strokeWidth={5} />
+    <path d="M10 34 L20 92 H80 L90 34" fill={C.card} stroke={color} strokeWidth={6} strokeLinejoin="round" />
+    <ellipse cx={50} cy={34} rx={40} ry={9} fill="none" stroke={color} strokeWidth={6} />
+  </svg>
+);
+
+/** A network router: a round box with arrows both ways. */
+export const Router: React.FC<P> = ({ size, color = C.ink, style }) => (
+  <svg data-icon="Router" width={size} viewBox="0 0 100 100" style={style}>
+    <circle cx={50} cy={50} r={44} fill={C.card} stroke={color} strokeWidth={6} />
+    <path d="M24 50 H76 M65 38 L77 50 L65 62 M35 38 L23 50 L35 62" stroke={color} strokeWidth={6} fill="none" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );
 
@@ -265,7 +283,7 @@ export const Calendar: React.FC<P & { day?: string }> = ({ size, color = C.ink, 
     <rect x={6} y={14} width={88} height={80} rx={10} fill={C.card} stroke={color} strokeWidth={6} />
     <path d="M6 36 H94" stroke={color} strokeWidth={6} />
     <path d="M28 6 V22 M72 6 V22" stroke={color} strokeWidth={6} strokeLinecap="round" />
-    <text x={50} y={80} textAnchor="middle" fontSize={34} fontWeight={700} fill={C.accent} fontFamily="Inter, sans-serif">
+    <text x={50} y={80} textAnchor="middle" fontSize={34} fontWeight={700} fill={C.accent} fontFamily={fontFamily}>
       {day}
     </text>
   </svg>
@@ -274,7 +292,7 @@ export const Calendar: React.FC<P & { day?: string }> = ({ size, color = C.ink, 
 export const Coin: React.FC<P> = ({ size, color = C.ink, style }) => (
   <svg data-icon="Coin" width={size} viewBox="0 0 100 100" style={style}>
     <circle cx={50} cy={50} r={44} fill={C.card} stroke={color} strokeWidth={6} />
-    <text x={50} y={66} textAnchor="middle" fontSize={46} fontWeight={700} fill={color} fontFamily="Inter, sans-serif">
+    <text x={50} y={66} textAnchor="middle" fontSize={46} fontWeight={700} fill={color} fontFamily={fontFamily}>
       $
     </text>
   </svg>

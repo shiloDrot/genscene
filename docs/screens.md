@@ -55,7 +55,8 @@ Create `src/<id>/captures.json`:
   window you'll show (1600x860 fits the example's browser frame).
 - `actions` - get the page into the state you want: `click`, `fill`,
   `press`, `hover`, `drag` (`["#card", "#done"]`: drag the first onto the
-  second), `waitFor`, `scroll`, `goto`, `wait`. One capture per state you
+  second), `waitFor`, `scroll` (pixels), `scrollTo` (a selector: scroll it
+  to the top), `goto`, `wait`. One capture per state you
   want to show.
 - `marks` - named elements you'll point at. The script records where each
   one is, so callouts and the cursor land on the real thing.
@@ -150,14 +151,149 @@ scene for each of these:
   `<div>` the size of the page area with `overflow: hidden`, so it doesn't
   slide over the address bar.
 
+### README files
+
+To explain a project's README, capture the README itself: `capture` draws
+the Markdown the way GitHub shows it (headings, lists, code blocks, tables,
+badges and images) and screenshots it like any page. Give `readme` instead
+of `url` - a path relative to the repo, an absolute path, or an `http(s)`
+URL of the raw file:
+
+```json
+[
+  {
+    "name": "readme",
+    "readme": "../my-project/README.md",
+    "marks": {
+      "title": "#my-project",
+      "install": "#section-installation",
+      "installCode": "#code-1",
+      "usage": "#section-usage",
+      "options": "#table-1"
+    }
+  }
+]
+```
+
+Every part gets an id to mark:
+
+| Id | What |
+|---|---|
+| `#<slug>` | a heading, with GitHub's anchor (`## Quick start` -> `#quick-start`) |
+| `#section-<slug>` | the heading and everything under it, up to the next heading of the same or a higher level |
+| `#code-1`, `#code-2` ... | code blocks, in order |
+| `#table-N`, `#list-N`, `#quote-N` | tables, top-level lists, quotes |
+| `#readme` | the whole README |
+
+A README capture defaults to `"width": 1200`, `"height": 645` (so 16 px text
+is still readable in the browser frame) and `"fullPage": true`, and
+`"colorScheme": "dark"` gives GitHub's dark look. `"title"` sets the file
+name in its header bar. Relative images and links resolve against the
+README's folder. Quick look, without a captures.json:
+
+```bash
+npm run capture -- --readme ../my-project/README.md --id <id> --name probe
+```
+
+Then read `out/screens/<id>/probe.elements.txt`: every heading, section,
+code block, table and list, with its id and position.
+
+In a scene, scroll the tall picture from section to section with
+`pageScroll`, and give the same scroll to `placeCapture` so callouts move
+with the page:
+
+```tsx
+import { Callout, CaptureMeta, contentRect, pageScroll, placeCapture, ScrollingScreenshot, Window } from "../shared/screen";
+import readmeMeta from "../../public/screens/<id>/readme.json";
+
+const WIN = { x: 240, y: 40, w: 1440, h: 822 };
+const AREA = contentRect(WIN);
+const META = readmeMeta as CaptureMeta;
+
+const Install: React.FC<SceneProps> = ({ text, voFrames }) => {
+  const f = useCurrentFrame();
+  const P = (p: string) => phraseAt(text, p, voFrames);
+  const y = pageScroll(META, AREA, f, [{ at: P("To install"), to: "install" }]);
+  const page = placeCapture(META, AREA, y);
+  return (
+    <Stage>
+      <Window rect={WIN} url="github.com/you/my-project" theme="light">
+        <ScrollingScreenshot src="screens/<id>/readme.png" meta={META} rect={{ x: 0, y: 0, w: AREA.w, h: AREA.h }} scrollY={y} />
+      </Window>
+      <Callout f={f} at={P("one command")} rect={page.mark("installCode")} label="Install" />
+    </Stage>
+  );
+};
+```
+
+The `jotpad` example (`src/jotpad/`) explains a project from its README
+this way, mixed with animated scenes and a drawn terminal.
+
+Each stop eases the page (36 frames by default, `dur` to change) until its
+mark is just below the top. Point a callout only once the scroll has
+landed, or it slides with the page. To zoom into a code block, use the
+`Camera` on `page.mark(...)` as with any capture. For code the narration
+walks through line by line, draw it with `CodeView` instead (below), so
+lines can be highlighted and typed.
+
 ### Desktop apps and other tools
 
-The capture script only drives web pages. For anything else, take the
-screenshot yourself, put it in `public/screens/<id>/`, and either:
+On Windows, `npm run capture` can drive a desktop app too (it uses Windows UI
+Automation through `scripts/capture-desktop.ps1`; nothing to install). Give
+the entry an `"app"` key instead of `"url"`. The first entry starts the app;
+the entries after it with `"app": { "session": "<any name>" }` continue in the
+same running app, in order, so each shot builds on the steps before it:
 
-- write `<name>.json` by hand with the image's size and the marks you want
-  (measure them in any image editor) and use `placeCapture` as above, or
-- skip the JSON and place callouts with stage coordinates directly.
+```json
+[
+  { "name": "wd-open",
+    "app": { "launch": "windbg", "args": ["out/windbg/readfile.exe"], "width": 1280, "height": 688, "settle": 8000 },
+    "marks": { "fileTab": "TabItem:File" } },
+  { "name": "wd-main", "app": { "session": "windbg" },
+    "steps": [ { "type": "bp readfile!main", "wait": 1500 }, { "type": "g", "wait": 9000 } ],
+    "marks": { "hit": "text:Breakpoint 0 hit" } },
+  { "name": "wd-stack", "app": { "session": "windbg" },
+    "steps": [ { "click": "TabItem:View" }, { "click": "Button:Stack", "wait": 2500 } ],
+    "marks": { "pane": "Pane:Stack", "nt": "Text:ntdll!NtReadFile" } }
+]
+```
+
+- `launch`: an exe path, or `windbg`. `args` that are repo paths are made
+  absolute. `owner` names the process that owns the window when the launcher
+  is a different one (WinDbg: `DbgX.Shell`, set for you).
+- Steps: `{ "click": sel }` (selects a tab, presses a button; add
+  `"mouse": true` for a real click when a control ignores automation),
+  `{ "type": "text", "into": sel }` (sets the text, presses Enter; `into`
+  defaults to WinDbg's command box), `{ "keys": "{ESC}" }` (SendKeys),
+  `{ "waitFor": sel }`, and `"wait": ms` on any step.
+- Selectors: `"Name"`, `"Type:Name"` (Button, TabItem, Edit, Pane, Text,
+  ListItem, ...), `"#AutomationId"`, chained with ` >> ` to search inside the
+  previous match, ` >> nth=N` to pick one. Marks also take `"text:<words>"`
+  (where those words are in a text pane, e.g. a debugger's output) and
+  `"@x,y"` (the element at that window point - for a slide-out panel with no
+  accessible name).
+- `"keepCursor": true` on a shot leaves the mouse where its last step put it
+  (slide-out panels close when the mouse leaves them).
+- The element list (`out/screens/<id>/<name>.elements.txt`) has every named
+  control with its selector parts and rect, and the last lines of every text
+  pane - read it to check a command ran and to find selectors.
+- `--only <name>` re-runs that shot's whole session (later shots need the
+  earlier steps).
+
+The app comes to the front while it runs: tell the user not to use the mouse
+or keyboard until it finishes. It finds the app's window by the process it
+started, never by title, and at the end closes only that process and the
+processes it started. The screenshot is the window's visible frame.
+Two limits: an app that raises itself to administrator (`mmc` consoles such
+as Device Manager) can't be driven or closed from a normal terminal - it
+warns, and the user closes the window; and the app shows the user's Windows
+display language, so its control names (and the video) follow it. Check the
+shots for personal data (user names in paths, recent files) before they are
+committed.
+
+For other platforms, take the screenshot yourself, put it in
+`public/screens/<id>/`, and write `<name>.json` by hand with the image's size
+and the marks you want (measure them in any image editor).
 
 ## Drawn screens - code, terminals, chat
 

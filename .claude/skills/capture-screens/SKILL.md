@@ -30,6 +30,14 @@ Read `docs/screens.md` first - it has the full captures.json reference.
    `actions` and read its list. Delete probe files when done
    (`public/screens/<video-id>/probe.*`).
 
+   **A README instead of a site:** probe it with
+   `npm run capture -- --readme <path-or-raw-url> --id <video-id> --name probe`.
+   Its list gives each heading (`#<slug>`), section (`#section-<slug>`),
+   code block (`#code-N`), table and list - mark those. In captures.json use
+   `"readme"` in place of `"url"`; it is full page by default, and scenes
+   scroll it with `pageScroll` + `ScrollingScreenshot` ("README files" in
+   `docs/screens.md`).
+
 3. **Write `src/<id>/captures.json`.** For each state, give `name`, `url`,
    `width`/`height` (default 1600x860 fits the standard browser frame),
    `actions` to reach the state, `marks` for everything the narration names,
@@ -63,8 +71,12 @@ Read `docs/screens.md` first - it has the full captures.json reference.
 
 ## Not a website?
 
-`capture.mjs` only drives web pages. For a desktop app or a CLI tool, ask
-the user for screenshots (put them in `public/screens/<id>/`) and either
-write the `<name>.json` with the image size and measured marks, or draw the
-screen instead (`CodeView`, `Terminal`, `Chat` - see docs/screens.md). Drawn
-is usually better for terminals and code, since they change on screen.
+On Windows, `capture.mjs` also drives desktop apps (WinDbg, Notepad, any app
+with UI Automation): entries with `"app"` instead of `"url"`, steps that
+click tabs and buttons and type commands, marks by control name, automation
+id or visible text - see "Desktop apps and other tools" in docs/screens.md.
+Warn the user first: the app takes over the screen until the capture ends.
+Elsewhere, ask the user for screenshots (put them in `public/screens/<id>/`)
+and write the `<name>.json` with the image size and measured marks. For
+terminals and code, drawing the screen (`CodeView`, `Terminal`, `Chat`) is
+usually better, since they change on screen.

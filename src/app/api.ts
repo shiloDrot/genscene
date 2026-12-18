@@ -8,6 +8,14 @@ export type VideoSummary = {
   id: string;
   /** The name as typed when it was made ("How DNS works"), if any; the id is its slug. */
   title: string | null;
+  /** The folder it is listed in ("folder" in voiceover.json; "/" nests), or null. */
+  folder: string | null;
+  /** The video's language ("en", or "he" for Hebrew: right to left, voiced by Piper Noa or BlueTTS). */
+  lang: string;
+  /** Whether the video shows subtitles ("captions": false in voiceover.json turns them off). */
+  captions: boolean;
+  /** The voices this video can use (they depend on its language). */
+  voices: string[];
   sceneCount: number;
   seconds: number;
   estimated: boolean;
@@ -85,6 +93,8 @@ export type JobOptions = {
   describe?: boolean;
   scene?: string;
   hardware?: boolean;
+  /** publish: encode every scene again instead of reusing unchanged ones. */
+  fresh?: boolean;
 };
 
 async function call<T>(method: string, url: string, body?: unknown): Promise<T> {
@@ -100,9 +110,13 @@ async function call<T>(method: string, url: string, body?: unknown): Promise<T> 
 
 export const api = {
   videos: () => call<{ videos: VideoSummary[]; voices: string[]; root: string }>("GET", "/api/videos"),
-  create: (id: string, title: string, text: string) => call<{ id: string }>("POST", "/api/videos", { id, title, text }),
+  create: (id: string, title: string, text: string, lang = "en") => call<{ id: string }>("POST", "/api/videos", { id, title, text, lang }),
   video: (id: string) => call<VideoDetail>("GET", `/api/videos/${id}`),
   saveVoiceover: (id: string, scenes: { key: string; text: string; caption?: string }[]) => call("PUT", `/api/videos/${id}/voiceover`, { scenes }),
+  setFolder: (id: string, folder: string) => call("PUT", `/api/videos/${id}/folder`, { folder }),
+  /** Lists these videos (everything in one folder) in this order: src/order.json. */
+  setOrder: (ids: string[]) => call("PUT", "/api/order", { ids }),
+  setCaptions: (id: string, captions: boolean) => call("PUT", `/api/videos/${id}/captions`, { captions }),
   jobs: () => call<{ jobs: (Job & { log: string })[] }>("GET", "/api/jobs"),
   run: (cmd: string, id?: string, options?: JobOptions) => call<Job>("POST", "/api/jobs", { cmd, id, options }),
   cancel: (n: number) => call("POST", `/api/jobs/${n}/cancel`, {}),

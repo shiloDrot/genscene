@@ -38,6 +38,10 @@ Never use red and green for anything other than bad and good.
 ## Type
 
 - One sans-serif (Inter, loaded in `theme.ts`), weights 400 / 600 / 700.
+  Hebrew letters fall back to Heebo, same weights.
+- Hebrew videos are right to left: lay rows out with flex (they flip) and
+  point "forward" arrows left; `Text anchor="right"` for labels that hang
+  from `x`. See [hebrew.md](hebrew.md).
 - On-screen text: at most ~6 words per label, large, high contrast.
 - The narrator carries the detail; on-screen text is a headline, not a
   transcript.

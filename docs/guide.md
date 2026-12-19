@@ -694,8 +694,13 @@ screenshots and rendering run on your machine. It reads text, not images:
 the element lists from `capture` and the output of `check --describe`.
 Images cost far more than text.
 
-Three skills ship in `.claude/skills/`:
+Four skills ship in `.claude/skills/`:
 
+- `/setup-genscene` - installs GenScene and proves it works: checks Node and
+  your browser, installs, voices and renders one example, optionally sets up
+  the Hebrew voice. Run it again to fix a broken setup. From an empty
+  folder you can skip cloning: "Clone https://github.com/shiloDrot/genscene
+  and set it up."
 - `/write-explainer-script` - turns a topic into a script and `voiceover.json`.
 - `/capture-screens` - captures your website and picks what to point at.
 - `/make-explainer-video` - builds the scenes, voices and checks the video.
@@ -706,6 +711,7 @@ Ask in plain words, for example:
 - "A two-minute tour of http://localhost:3000 for new users: sign in,
   create a project, invite a teammate."
 - "The Settings page moved - re-capture site-tour and fix the callouts."
+- "The voice won't start" - Claude checks the setup.
 
 You watch the result in the dashboard's Watch step (or `npm run studio`),
 say what to change, and render it yourself. On a video's page, **Ask Claude

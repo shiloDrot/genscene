@@ -36,8 +36,8 @@ To change a video later, edit the words and run `voice` and `publish` again.
 The whole video re-times itself.
 
 No cloud service, account or API key. An AI assistant such as Claude Code
-can write the script and scene code for you, but it's optional - see
-[With Claude Code](#with-claude-code).
+can install it and write the script and scene code for you, but it's
+optional - see [Working with Claude Code](#working-with-claude-code).
 
 ![How a cache works](docs/images/how-a-cache-works.jpg)
 
@@ -48,28 +48,42 @@ can write the script and scene code for you, but it's optional - see
 
 ## Quick start
 
-New here? Follow [the complete guide](docs/guide.md) - it starts with the simplest possible video.
+Needs Node 20+ and a Chromium-based browser: Chrome, Edge or Chromium (or
+`npx playwright-core install chromium`). Windows, macOS and Linux.
 
-**Let Claude Code install it.** In [Claude Code](https://claude.com/claude-code),
-in an empty folder, paste:
+### The easy way: let Claude Code install it
+
+In [Claude Code](https://claude.com/claude-code), in an empty folder, paste:
 
 > Clone https://github.com/shiloDrot/genscene and set it up.
 
-It clones the repo and runs `/setup-genscene`: checks Node and your browser,
-installs, voices and renders one example video to prove everything works,
-sets up the Hebrew voice if you want it, and opens the dashboard. Already
-cloned? Open the folder in Claude Code and type `/setup-genscene`.
+Claude clones the repo and runs the `/setup-genscene` skill, one step at a
+time:
 
-Prefer buttons? `npm start` opens **the dashboard** on your own computer.
+1. checks Node, your browser and disk space (and tells you what to install
+   if something is missing - it never installs system software itself);
+2. runs `npm install` and the typecheck;
+3. voices and renders the `how-a-cache-works` example, so you know the
+   voice and the renderer both work on your machine;
+4. sets up the Hebrew voice, if you want Hebrew videos;
+5. opens the dashboard.
+
+It takes a few minutes; most of it is the one-time download of the voice
+model (~330 MB). Already cloned? Open the folder in Claude Code and type
+`/setup-genscene`. Run it again any time something basic breaks - every step
+checks first and skips what already works.
+
+### By hand
+
+New here? Follow [the complete guide](docs/guide.md) - it starts with the simplest possible video.
+
+`npm start` opens **the dashboard** on your own computer.
 **+ New video** starts one from its name and words (one paragraph per scene).
 Each video has three steps: **Voice** (edit the narration; **Save & voice**
 voices what changed), **Video** (example requests to copy into Claude Code for
 the pictures, a live preview, and one Render button) and **Watch** (watch and
 download the MP4), plus **Stats** (the tokens and API price of each Claude Code request that worked on the video, and the total). It only accepts connections from this machine;
 each developer runs their own.
-
-Needs Node 20+ and a Chromium-based browser: Chrome, Edge or Chromium (or
-`npx playwright-core install chromium`).
 
 ```bash
 npm install
@@ -96,6 +110,46 @@ Voice them all with `npm run voice -- <id>` before previewing. `site-tour`
 also needs `npm run capture -- site-tour` first; it screenshots the bundled
 demo site in `examples/demo-site/`. `hebrew-hello` needs the Hebrew voice
 (`npm run setup-hebrew` once).
+
+## Working with Claude Code
+
+GenScene ships four [Claude Code skills](https://docs.claude.com/en/docs/claude-code/skills)
+in `.claude/skills/`. Open the repo in Claude Code and just ask - Claude
+picks the right skill - or type its name:
+
+| Skill | Use it to | Ask, for example |
+|---|---|---|
+| `/setup-genscene` | install GenScene, or fix a broken setup (npm errors, no browser found, the voice or a render won't start) | "Set it up" |
+| `/write-explainer-script` | turn a topic, a product or a README into a narrated script, scene by scene, short or chaptered | "A 40-second explainer on how DNS works" |
+| `/capture-screens` | screenshot your website or web app, recording where every button and field is so callouts and the cursor can point at them | "Capture the sign-up flow of http://localhost:3000" |
+| `/make-explainer-video` | build the scenes, voice them, check the layout and render the MP4 - or change, re-voice or re-render a video | "Build the pictures for how-dns-works" |
+
+A typical first video:
+
+1. **"A two-minute tour of https://my-app.example for new users."** Claude
+   writes the script and waits for your OK on the wording.
+2. **"Looks good, build it."** It captures the pages it needs, builds each
+   scene, voices it and runs the layout check.
+3. **Watch it** in the dashboard (`npm start`) or `npm run studio`, and ask
+   for changes in plain words: "make the second scene slower", "point at
+   the Save button instead".
+4. **"Render it."** -> `dist/<id>.mp4`.
+
+Good to know:
+
+- **Claude only does the text work.** Every tool it uses answers in text -
+  `capture` lists a page's buttons and fields, `check` reports layout
+  problems and describes what's on screen - so it never needs to look at
+  images, which cost far more than text. The voice and the render run on
+  your computer, not in the cloud.
+- **Your videos stay yours.** They live in `videos/<id>/` (gitignored):
+  code, narration, screenshots and the Markdown script. The examples are in
+  `src/`.
+- **See what it cost.** The dashboard's **Stats** tab (or `npm run work`)
+  shows the tokens and API price of each Claude Code request that worked on
+  a video.
+- The skills follow the docs below, so anything Claude does you can also do
+  by hand.
 
 ## Commands
 
@@ -167,26 +221,6 @@ src/Root.tsx (COMPOSITIONS) --(npm run publish)--> dist/<id>.mp4 / .jpg
 - [docs/making-a-video.md](docs/making-a-video.md) - step by step, from script to MP4.
 - [docs/screens.md](docs/screens.md) - your website (captured) or code/terminals (drawn), callouts, cursor, zoom.
 - [docs/style-guide.md](docs/style-guide.md) - colours, type, motion.
-
-### With Claude Code
-
-Four [Claude Code skills](https://docs.claude.com/en/docs/claude-code/skills)
-ship in `.claude/skills/`:
-
-- `/setup-genscene` installs GenScene and checks that voice and rendering work.
-- `/write-explainer-script` turns a topic into a script.
-- `/capture-screens` screenshots your website or web app for a video, with
-  the elements to point at.
-- `/make-explainer-video` builds, voices, checks and renders the video.
-
-Claude only does the text work. Every tool it uses answers in text -
-`capture` lists a page's buttons and fields, `check` reports layout problems
-and describes what's on screen - so it never needs to look at images, which
-cost far more than text.
-
-Open the repo in Claude Code and ask, for example, "a two-minute tour of
-https://my-app.example for new users" or "a 40-second explainer on how DNS
-works".
 
 ## Troubleshooting
 

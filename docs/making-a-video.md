@@ -16,29 +16,29 @@ write the narration.
 
 The quickest way is the dashboard (`npm start`): **+ New video** takes a
 name and the narration (an empty line between scenes), creates
-`src/<id>/` with every scene still a draft, and registers it in
-`src/Root.tsx`. Rename the scene keys on its Voice step. By hand:
+`videos/<id>/` with every scene still a draft, and its `index.tsx`. Rename the scene keys on its Voice step. By hand:
 
 ```bash
-cp -r src/how-a-cache-works src/how-dns-works
-mv src/how-dns-works/Cache.tsx src/how-dns-works/Dns.tsx
+cp -r src/how-a-cache-works videos/how-dns-works
+mv videos/how-dns-works/Cache.tsx videos/how-dns-works/Dns.tsx
 ```
 
-Put your narration in `src/how-dns-works/voiceover.json` and set
+A copied example imports from `../shared/` and `../engine`; one level
+deeper, in `videos/`, those are `../../src/shared/` and `../../src/engine`.
+
+Put your narration in `videos/how-dns-works/voiceover.json` and set
 `"id": "how-dns-works"`.
 
-Register it in `src/Root.tsx`:
+Then give it an `index.tsx` whose default export is the video - that's how
+`src/Root.tsx` finds it (every `videos/<id>/index.tsx`), so the preview and the
+renderer can show it:
 
 ```tsx
-import { HowDnsWorks } from "./how-dns-works/Dns";
-import dnsDurations from "./how-dns-works/durations.json";
-import dnsScript from "./how-dns-works/voiceover.json";
-
-const VIDEOS = [
-  // ...
-  { id: "how-dns-works", component: HowDnsWorks, script: dnsScript, durations: dnsDurations },
-];
+export { HowDnsWorks as default } from "./Dns";
 ```
+
+`videos/` is gitignored: your videos, their screenshots and scripts stay on
+your computer. The example videos are in `src/` (listed in `src/Root.tsx`).
 
 ## 3. Voice it
 
@@ -47,7 +47,7 @@ npm run voice -- how-dns-works
 ```
 
 This writes `public/vo/how-dns-works/<scene>.wav` and
-`src/how-dns-works/durations.json`, and prints each scene's length and the
+`videos/how-dns-works/durations.json`, and prints each scene's length and the
 total. Listen to the WAVs now - a wording problem is cheaper to fix before
 the animation exists. Re-voice a single scene with `--only <key>`.
 

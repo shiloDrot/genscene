@@ -2,12 +2,12 @@
 // on-screen position of the elements you want to point at, so callouts,
 // the cursor and the camera can land on the real buttons.
 //
-//   node scripts/capture.mjs <video-id>                 # every capture in src/<id>/captures.json
+//   node scripts/capture.mjs <video-id>                 # every capture in videos/<id>/captures.json
 //   node scripts/capture.mjs <video-id> --only search   # one of them
 //   node scripts/capture.mjs --url https://example.com --name example [--width 1600 --height 900]
 //   node scripts/capture.mjs --readme path/to/README.md --name readme [--id <video-id>]
 //
-// Writes public/screens/<id>/<name>.png and <name>.json:
+// Writes videos/<id>/screens/<name>.png and <name>.json:
 //   { "url", "width", "height", "marks": { "<mark>": { "x", "y", "w", "h" } } }
 // in CSS pixels of the page. Also writes out/screens/<id>/<name>.elements.txt:
 // every visible heading, link, button, field and image on the page, with a
@@ -58,6 +58,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { chromium } from "playwright-core";
 import { findChrome } from "./lib/browser.mjs";
 import { loadReadme, readmeHtml } from "./lib/readme.mjs";
+import { screensDir, shown, videoDir } from "./lib/paths.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
@@ -86,7 +87,7 @@ if (flag("url") || flag("readme")) {
     console.error("usage: node scripts/capture.mjs <video-id> [--only <name>]\n       node scripts/capture.mjs --url <url> --name <name> [--width 1600 --height 900 --full-page]\n       node scripts/capture.mjs --readme <file-or-url> --name <name> [--id <video-id>] [--width 1200 --height 645 --viewport]");
     process.exit(1);
   }
-  const file = path.join(root, "src", id, "captures.json");
+  const file = path.join(videoDir(id), "captures.json");
   captures = JSON.parse(fs.readFileSync(file, "utf8"));
   const only = flag("only");
   if (only) captures = captures.filter((c) => c.name === only);
@@ -98,7 +99,7 @@ if (flag("url") || flag("readme")) {
 const appEntries = captures.filter((c) => c.app);
 captures = captures.filter((c) => !c.app);
 
-const outDir = path.join(root, "public", "screens", id);
+const outDir = screensDir(id);
 fs.mkdirSync(outDir, { recursive: true });
 const listDir = path.join(root, "out", "screens", id);
 fs.mkdirSync(listDir, { recursive: true });
@@ -193,7 +194,7 @@ const resolveUrl = (u) => {
 if (appEntries.length) {
   if (process.platform !== "win32") throw new Error("desktop captures (\"app\") need Windows");
   // --only <name> on a desktop shot re-runs its whole session: later shots need the earlier steps.
-  const all = flag("url") || flag("readme") ? [] : JSON.parse(fs.readFileSync(path.join(root, "src", id, "captures.json"), "utf8"));
+  const all = flag("url") || flag("readme") ? [] : JSON.parse(fs.readFileSync(path.join(videoDir(id), "captures.json"), "utf8"));
   const sessions = [];
   for (const c of all.filter((c) => c.app)) {
     if (c.app.launch || !sessions.length) sessions.push({ app: c.app, shots: [] });
@@ -266,7 +267,7 @@ try {
       path.join(outDir, `${c.name}.json`),
       JSON.stringify({ url: c.url ?? c.readme, width: size.w, height: size.h, marks }, null, 2) + "\n",
     );
-    console.log(`public/screens/${id}/${c.name}.png  ${size.w}x${size.h}  marks: ${Object.keys(marks).join(", ") || "-"}
+    console.log(`${shown(outDir)}/${c.name}.png  ${size.w}x${size.h}  marks: ${Object.keys(marks).join(", ") || "-"}
   elements: out/screens/${id}/${c.name}.elements.txt`);
     await context.close();
   }

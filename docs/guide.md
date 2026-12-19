@@ -41,10 +41,11 @@ npm install
 
 ## 1. Write the words
 
-Every video lives in its own folder under `src/`. The folder name is the
+Every video lives in its own folder under `videos/` (gitignored, so your
+videos stay yours; the examples are in `src/`). The folder name is the
 video's **id**: lowercase, with dashes.
 
-Create `src/hello-world/voiceover.json`:
+Create `videos/hello-world/voiceover.json`:
 
 ```json
 {
@@ -68,7 +69,7 @@ npm run voice -- hello-world
 
 The first run downloads the voice model (~330 MB, once). Then it writes one
 WAV per scene to `public/vo/hello-world/` and the length of each scene to
-`src/hello-world/durations.json`:
+`videos/hello-world/durations.json`:
 
 ```
 hook: 6.28s
@@ -82,16 +83,16 @@ you run `voice`.
 
 ## 3. Draw the scenes
 
-Create `src/hello-world/HelloWorld.tsx`:
+Create `videos/hello-world/HelloWorld.tsx`:
 
 ```tsx
 import React from "react";
-import { useCurrentFrame } from "../engine";
-import { ClosingCard } from "../shared/ClosingCard";
-import { ExplainerVideo, SceneProps } from "../shared/ExplainerVideo";
-import { Lightbulb } from "../shared/icons";
-import { beats, phraseAt, pop } from "../shared/theme";
-import { Stage, TaskBanner, Text } from "../shared/ui";
+import { useCurrentFrame } from "../../src/engine";
+import { ClosingCard } from "../../src/shared/ClosingCard";
+import { ExplainerVideo, SceneProps } from "../../src/shared/ExplainerVideo";
+import { Lightbulb } from "../../src/shared/icons";
+import { beats, phraseAt, pop } from "../../src/shared/theme";
+import { Stage, TaskBanner, Text } from "../../src/shared/ui";
 import durations from "./durations.json";
 import script from "./voiceover.json";
 
@@ -139,17 +140,11 @@ What's going on:
 
 ## 4. Register it
 
-Add it to `src/Root.tsx`, so the preview and the renderer can find it:
+Create `videos/hello-world/index.tsx`, so the preview and the renderer can
+find it (`src/Root.tsx` lists every `videos/<id>/index.tsx`):
 
 ```tsx
-import { HelloWorld } from "./hello-world/HelloWorld";
-import helloDurations from "./hello-world/durations.json";
-import helloScript from "./hello-world/voiceover.json";
-
-const VIDEOS = [
-  { id: "hello-world", component: HelloWorld, script: helloScript, durations: helloDurations },
-  // ...the other videos
-];
+export { HelloWorld as default } from "./HelloWorld";
 ```
 
 ## 5. Check it and watch it
@@ -290,7 +285,7 @@ completely before writing code. The full rules are in
   pauses where that estimate drifts.
 
 Keep a Markdown version of the script next to the code (e.g.
-`scripts/<id>.md`) with what each scene shows - see the format in
+`videos/<id>/script.md`) with what each scene shows - see the format in
 [writing-scripts.md](writing-scripts.md).
 
 ## 2. The voice
@@ -465,7 +460,7 @@ button     "+ New task"                       #new                              
 region     "To do 3"                          #todo                                        32,96,496,600
 ```
 
-**2. Describe each screen state** in `src/<id>/captures.json` - one entry
+**2. Describe each screen state** in `videos/<id>/captures.json` - one entry
 per state you'll show:
 
 ```json
@@ -503,14 +498,14 @@ npm run capture -- <id>                  # all states
 npm run capture -- <id> --only searched  # one
 ```
 
-Screenshots go to `public/screens/<id>/` (committed to git - look through
-them for real names or emails first).
+Screenshots go to `videos/<id>/screens/` (gitignored with the rest of
+`videos/`; look through them for real names or emails before you share them).
 
 **4. Use them in a scene:**
 
 ```tsx
-import { Callout, CaptureMeta, Camera, contentRect, Cursor, placeCapture, Screenshot, Window } from "../shared/screen";
-import boardMeta from "../../public/screens/my-tour/board.json";
+import { Callout, CaptureMeta, Camera, contentRect, Cursor, placeCapture, Screenshot, Window } from "../../src/shared/screen";
+import boardMeta from "./screens/board.json";
 
 const WIN = { x: 240, y: 40, w: 1440, h: 822 };   // the browser window on stage
 const AREA = contentRect(WIN);                     // the page area inside it
@@ -541,7 +536,7 @@ const board = placeCapture(boardMeta as CaptureMeta, AREA);
   screenshot in just after the click (`Browser` in
   `src/site-tour/SiteTour.tsx`).
 - **Desktop apps:** take the screenshot yourself, put it in
-  `public/screens/<id>/` and write `<name>.json` by hand with the image size
+  `videos/<id>/screens/` and write `<name>.json` by hand with the image size
   and the marks.
 
 ## 8. Drawn screens: code, terminal, chat
@@ -647,7 +642,7 @@ npm run still -- <id> out/frame.png --frame 120 --scale 0.5
 ```
 
 **Images for written docs**, always matching the video: list moments in
-`src/<id>/shots.json`, each found by a phrase, so they move when the video
+`videos/<id>/shots.json`, each found by a phrase, so they move when the video
 is re-timed:
 
 ```json
@@ -688,7 +683,8 @@ Details: [style-guide.md](style-guide.md).
 
 None of these need any AI or online service, and each is a button in the
 dashboard (`npm start`), which marks what's out of date for you. `public/vo/`, `out/` and
-`dist/` are generated and not committed; `src/` and `public/screens/` are.
+`dist/` are generated and not committed, and neither is `videos/` (your own
+videos); `src/` and `public/screens/` (the examples) are.
 
 ## 13. Working with Claude Code
 

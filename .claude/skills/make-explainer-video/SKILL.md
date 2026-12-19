@@ -27,21 +27,23 @@ patterns from the examples:
 
 ## 0. Script and screens first
 
-No approved `src/<id>/voiceover.json` yet -> use `write-explainer-script`
+No approved `videos/<id>/voiceover.json` yet -> use `write-explainer-script`
 and get the user's OK on the wording. The video shows a website -> use
 `capture-screens` to capture it.
 
 ## 1. Scaffold
 
-- `src/<id>/<Name>.tsx`, starting from the closest example.
-- Register it in `VIDEOS` in `src/Root.tsx` (component, script, durations).
+- `videos/<id>/<Name>.tsx`, starting from the closest example.
+- `videos/<id>/index.tsx`: `export { Name as default } from "./Name";` -
+  `src/Root.tsx` finds every video by it. (`videos/` is gitignored; the
+  examples in `src/` are listed in `VIDEOS` in `src/Root.tsx`.)
 - Import `useCurrentFrame`, `Sequence`, `AbsoluteFill`, `Img`, `staticFile`
-  etc. from `src/engine` (relative path, e.g. `"../engine"`).
+  etc. from `src/engine` (relative path, e.g. `"../../src/engine"`).
 
 ## 2. Voice
 
 ```bash
-npm run voice -- <id>          # writes public/vo/<id>/*.wav + src/<id>/durations.json
+npm run voice -- <id>          # writes public/vo/<id>/*.wav + videos/<id>/durations.json
 ```
 
 Report the total length. If it's far off the plan, cut words; don't speed
@@ -141,7 +143,7 @@ in it for you to read:
 
 ```bash
 npm run publish -- <id>        # -> dist/<id>.mp4 + dist/<id>.jpg
-npm run shots -- <id>          # optional: stills for written docs (src/<id>/shots.json)
+npm run shots -- <id>          # optional: stills for written docs (videos/<id>/shots.json)
 ```
 
 Run it yourself only if they ask. Rendering takes about 2-3x the video's

@@ -8,6 +8,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { shown, videoDir } from "./paths.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 
@@ -32,10 +33,10 @@ export const sentences = (text) => {
  */
 export function loadTimeline(id) {
   const read = (f) => {
-    const file = path.join(root, "src", id, f);
+    const file = path.join(videoDir(id), f);
     if (!fs.existsSync(file)) {
       const hint = f === "durations.json" ? ` - run npm run voice -- ${id}` : "";
-      console.error(`no src/${id}/${f}${hint}`);
+      console.error(`no ${shown(videoDir(id))}/${f}${hint}`);
       process.exit(2);
     }
     return JSON.parse(fs.readFileSync(file, "utf8"));

@@ -12,7 +12,7 @@
 //   node scripts/tts-kokoro.mjs --samples        # one short clip per voice, to compare
 //   node scripts/tts-kokoro.mjs --samples --lang he   # the same for the Hebrew voices set up
 //
-// Writes public/vo/<id>/<scene>.wav and src/<id>/durations.json - the same
+// Writes public/vo/<id>/<scene>.wav and videos/<id>/durations.json - the same
 // contract every voice script must follow, so the video re-times itself to the new audio.
 // The model (~330 MB) is downloaded on first run and cached.
 import { spawn } from "node:child_process";
@@ -21,6 +21,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { ipaToHebrew } from "./lib/ipa-hebrew.mjs";
 import { spokenText } from "./lib/spoken.mjs";
+import { shown, videoDir } from "./lib/paths.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
@@ -80,14 +81,14 @@ if (!id) {
   process.exit(1);
 }
 
-const script = JSON.parse(fs.readFileSync(path.join(root, "src", id, "voiceover.json"), "utf8"));
+const script = JSON.parse(fs.readFileSync(path.join(videoDir(id), "voiceover.json"), "utf8"));
 const outDir = path.join(root, "public", "vo", id);
 fs.mkdirSync(outDir, { recursive: true });
 const hebrew = script.lang === "he";
-if (script.lang && !["en", "he"].includes(script.lang)) throw new Error(`src/${id}/voiceover.json: no voice for language "${script.lang}" (en, he)`);
+if (script.lang && !["en", "he"].includes(script.lang)) throw new Error(`${shown(videoDir(id))}/voiceover.json: no voice for language "${script.lang}" (en, he)`);
 voice ??= hebrew ? "he_noa" : "af_heart";
 if (hebrew && !HE_VOICES.includes(voice)) throw new Error(`no Hebrew voice ${voice} (have: ${HE_VOICES.join(", ")})`);
-if (!hebrew && HE_VOICES.includes(voice)) throw new Error(`${voice} is a Hebrew voice; src/${id}/voiceover.json has no "lang": "he"`);
+if (!hebrew && HE_VOICES.includes(voice)) throw new Error(`${voice} is a Hebrew voice; ${shown(videoDir(id))}/voiceover.json has no "lang": "he"`);
 if (!hebrew) await loadKokoro();
 
 // Kokoro silently drops whatever is past ~510 tokens, so a long scene is
@@ -114,7 +115,7 @@ const say = async (text, voice, speed) => {
   return new parts[0].constructor(joined, parts[0].sampling_rate);
 };
 
-const durationsFile = path.join(root, "src", id, "durations.json");
+const durationsFile = path.join(videoDir(id), "durations.json");
 const durations = only ? JSON.parse(fs.readFileSync(durationsFile, "utf8")) : {};
 // public/vo/<id>/voiced.json records what each WAV was made from (text, voice,
 // speed) and the video's default voice and speed, so the dashboard can tell
@@ -122,7 +123,7 @@ const durations = only ? JSON.parse(fs.readFileSync(durationsFile, "utf8")) : {}
 // text per scene; those scenes used the default.)
 const voicedFile = path.join(outDir, "voiced.json");
 const voiced = (only && fs.existsSync(voicedFile) && JSON.parse(fs.readFileSync(voicedFile, "utf8"))) || { scenes: {} };
-for (const k of only ?? []) if (!script.scenes.some((s) => s.key === k)) throw new Error(`no scene "${k}" in src/${id}/voiceover.json`);
+for (const k of only ?? []) if (!script.scenes.some((s) => s.key === k)) throw new Error(`no scene "${k}" in ${shown(videoDir(id))}/voiceover.json`);
 const todo = script.scenes.filter((s) => !only || only.includes(s.key));
 /** The voice and speed a scene is read with: its own, else the video's (--voice, --speed). */
 const settingsOf = (scene) => {

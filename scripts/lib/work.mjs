@@ -99,7 +99,7 @@ function matcher(videoIds) {
     const t = text.replace(/\\\\/g, "/").replace(/\\/g, "/");
     for (const id of videoIds) {
       const e = id.replace(/[-]/g, "\\-");
-      const re = new RegExp(`(src/${e}/|public/(screens|vo)/${e}/|dist/${e}\\.` + (commandArg ? `|--\\s+${e}(\\s|$|"|')` : "") + ")");
+      const re = new RegExp(`((src|videos)/${e}/|public/(screens|vo)/${e}/|dist/${e}\\.` + (commandArg ? `|--\\s+${e}(\\s|$|"|')` : "") + ")");
       if (re.test(t)) found.add(id);
     }
     return found;
@@ -162,11 +162,15 @@ export function workReport({ repo = process.cwd(), logDir = null, id = null, sin
   const meta = { pricesAsOf: PRICES_AS_OF, compare: { name: COMPARE.name, model: COMPARE.model } };
   if (!fs.existsSync(dir)) return { ...meta, missing: dir, requests: [], perVideo: {}, total: totalOf([]), unknownModels: [] };
 
-  // Video ids = folders in src/ that have a voiceover.json.
-  const videoIds = fs
-    .readdirSync(path.join(repo, "src"), { withFileTypes: true })
-    .filter((d) => d.isDirectory() && fs.existsSync(path.join(repo, "src", d.name, "voiceover.json")))
-    .map((d) => d.name);
+  // Video ids = folders in videos/ and src/ that have a voiceover.json.
+  const videoIds = ["videos", "src"].flatMap((top) =>
+    fs.existsSync(path.join(repo, top))
+      ? fs
+          .readdirSync(path.join(repo, top), { withFileTypes: true })
+          .filter((d) => d.isDirectory() && fs.existsSync(path.join(repo, top, d.name, "voiceover.json")))
+          .map((d) => d.name)
+      : [],
+  );
   const videosTouchedBy = matcher(videoIds);
 
   const entries = [];

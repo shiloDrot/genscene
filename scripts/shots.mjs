@@ -3,7 +3,7 @@
 //
 //   node scripts/shots.mjs <video-id>
 //
-// Reads src/<id>/shots.json - a list of moments, each found by a phrase of a
+// Reads videos/<id>/shots.json - a list of moments, each found by a phrase of a
 // scene's narration, so re-voicing or re-timing the video moves the shots
 // with it:
 //
@@ -20,6 +20,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { openEngine, root } from "./lib/engine.mjs";
 import { HEIGHT, loadTimeline, phraseFrame, STAGE_HEIGHT, WIDTH } from "./lib/timing.mjs";
+import { videoDir } from "./lib/paths.mjs";
 
 const id = process.argv[2];
 const keepCaptions = process.argv.includes("--captions");
@@ -31,7 +32,7 @@ const out = path.join(root, "dist", id, "shots");
 fs.mkdirSync(out, { recursive: true });
 
 const timeline = loadTimeline(id);
-const shots = JSON.parse(fs.readFileSync(path.join(root, "src", id, "shots.json"), "utf8"));
+const shots = JSON.parse(fs.readFileSync(path.join(videoDir(id), "shots.json"), "utf8"));
 const frameAt = ({ scene, phrase, after = 15 }) => phraseFrame(timeline, scene, phrase, after);
 
 // 1440 px wide; the stage only (captions cut off) unless --captions.

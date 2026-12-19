@@ -1,6 +1,6 @@
 ---
 name: write-explainer-script
-description: Turn a topic, product or task into a narrated explainer video script - short (30-90 s) or long and chaptered (2-15 min) - as a scene-by-scene Markdown script plus the src/<id>/voiceover.json the voice script reads. Use when the user wants a new explainer, tutorial or product-tour video, wants to change what an existing video says, or asks for a script/narration/voiceover.
+description: Turn a topic, product or task into a narrated explainer video script - short (30-90 s) or long and chaptered (2-15 min) - as a scene-by-scene Markdown script plus the videos/<id>/voiceover.json the voice script reads. Use when the user wants a new explainer, tutorial or product-tour video, wants to change what an existing video says, or asks for a script/narration/voiceover.
 ---
 
 # Write an explainer script
@@ -71,8 +71,8 @@ animation is timed off its sentences. Read `docs/writing-scripts.md` and
    at the end of `docs/writing-scripts.md`.
 
 7. **Save.**
-   - The Markdown script at `scripts/<id>.md` (or where the user asks).
-   - `src/<id>/voiceover.json`:
+   - The Markdown script at `videos/<id>/script.md` (or where the user asks).
+   - `videos/<id>/voiceover.json`:
      `{ "id": "<id>", "scenes": [{ "key": "...", "text": "..." }, ...] }`.
      Add `"caption"` only for words spelled differently for the voice.
      A part of a series: add the series' `"folder"` (copy it from an
@@ -85,7 +85,7 @@ animation is timed off its sentences. Read `docs/writing-scripts.md` and
 
 ## Changing an existing script
 
-Edit `src/<id>/voiceover.json`. Then search the video's `.tsx` and
+Edit `videos/<id>/voiceover.json`. Then search the video's `.tsx` and
 `shots.json` for phrases (`phraseAt(` / `P(` calls) - if a phrase changed or
 disappeared, update it (`phraseAt` throws otherwise). Re-voice with
 `npm run voice -- <id>` (or `--only <key>` for one scene).

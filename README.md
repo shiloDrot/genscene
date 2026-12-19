@@ -94,31 +94,36 @@ demo site in `examples/demo-site/`. `jotpad`'s capture of
 | Command | What it does |
 |---|---|
 | `npm start` | The dashboard (local only): every video in three steps - voice, video, watch - with the voice and render buttons |
-| `npm run voice -- <id> [--voice am_michael] [--speed 0.95] [--only <scene>[,<scene>]]` | Narrate `src/<id>/voiceover.json` -> WAVs + `durations.json` |
+| `npm run voice -- <id> [--voice am_michael] [--speed 0.95] [--only <scene>[,<scene>]]` | Narrate `videos/<id>/voiceover.json` -> WAVs + `durations.json` |
 | `npm run voice-samples` | One clip per voice in `out/voice-samples/`, to pick a voice |
 | `npm run setup-hebrew` | One-time setup of the Hebrew voice (Python, Piper Noa, ~180 MB); `-- --blue` adds 15 BlueTTS voices (~1.5 GB) - see [docs/hebrew.md](docs/hebrew.md) |
 | `npm run capture -- --readme <file-or-url> --id <id> --name <name>` | Draw a README the way GitHub shows it and capture it (whole page), with an id on every heading, section and code block |
-| `npm run capture -- <id>` | Screenshot the pages in `src/<id>/captures.json` + record element positions, and list every button, field and area in `out/screens/<id>/<name>.elements.txt` |
+| `npm run capture -- <id>` | Screenshot the pages in `videos/<id>/captures.json` + record element positions, and list every button, field and area in `out/screens/<id>/<name>.elements.txt` |
 | `npm run capture -- --url <url> --name <name>` | One quick screenshot, no config |
 | `npm run studio` | Preview in the browser: pick a video, scrub, play with sound (Space, arrow keys, PageUp/PageDown jump between scenes) |
 | `npm run publish -- <id> [--hardware]` | Render `dist/<id>.mp4` + poster `.jpg` (`--hardware`: GPU encoder, up to 2x faster, for drafts) |
 | `npm run check -- <id> [--describe] [--scene <key>] [--every N]` | Layout check as text: text off-stage, overlapping labels, callouts covering their target, text too small; `--describe` lists what's on screen at each sentence |
 | `npm run still -- <id> <out.png> [--frame N] [--scale 0.5]` | One frame as an image |
-| `npm run shots -- <id>` | Stills at chosen spoken moments (`src/<id>/shots.json`), for written docs |
+| `npm run shots -- <id>` | Stills at chosen spoken moments (`videos/<id>/shots.json`), for written docs |
 | `npm run work [-- <id>] [--since 2026-11-01] [--md out/work-report.md] [--json]` | Time, tokens and API-equivalent price of the Claude Code work in this repo, per request and per video - at Claude's API price and, for comparison, GPT-6.2 Astra's (also on each video's **Stats** tab in the dashboard) |
 | `npm run typecheck` | Catch typos and missing scenes |
 
 ## How it fits together
 
 ```
-src/<id>/voiceover.json  --(npm run voice)-->   public/vo/<id>/<scene>.wav
-                                                src/<id>/durations.json
-src/<id>/captures.json   --(npm run capture)--> public/screens/<id>/<name>.png + .json
+videos/<id>/voiceover.json  --(npm run voice)-->   public/vo/<id>/<scene>.wav
+                                                videos/<id>/durations.json
+videos/<id>/captures.json   --(npm run capture)--> videos/<id>/screens/<name>.png + .json
                                                          |
-src/<id>/<Video>.tsx  <-- reads all of these -----------+
-        |
+videos/<id>/<Video>.tsx  <-- reads all of these -----------+
+        |  (videos/<id>/index.tsx exports it)
 src/Root.tsx (COMPOSITIONS) --(npm run publish)--> dist/<id>.mp4 / .jpg
 ```
+
+- `videos/` holds your own videos and is gitignored: code, narration,
+  screenshots (`videos/<id>/screens/`) and the Markdown script
+  (`videos/<id>/script.md`) stay on your computer. The example videos are in
+  `src/<id>/` with their screenshots in `public/screens/<id>/`.
 
 - `src/shared/ExplainerVideo.tsx` plays the scenes in order, each for its
   audio's length plus a short lead-in and tail, with fades, the audio and

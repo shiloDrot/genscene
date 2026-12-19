@@ -15,6 +15,7 @@ import path from "node:path";
 import { FPS, LEAD, TAIL } from "./timing.mjs";
 import { workReport } from "./work.mjs";
 import { spokenText } from "./spoken.mjs";
+import { ORDER_FILE, VIDEOS_DIR, isOwn, screensDir, shown, videoDir, videoIds as allVideoIds } from "./paths.mjs";
 
 const ID = /^[a-z0-9][a-z0-9-]{0,60}$/;
 const KEY = /^[A-Za-z][\w-]{0,40}$/;
@@ -90,9 +91,9 @@ function createApi(root) {
   };
   const fileChanged = (file) => {
     const r = rel(file);
-    const m = r.match(/^(?:src|public\/vo|public\/screens)\/([^/]+)\//);
+    const m = r.match(/^(?:src|videos|public\/vo|public\/screens)\/([^/]+)\//);
     if (r.startsWith("src/shared/") || r === "src/Root.tsx") changed("*");
-    else if (r === "src/order.json") changed("order"); // no video by that name: only the list reloads
+    else if (r === "videos/order.json") changed("order"); // no video by that name: only the list reloads
     else if (m) changed(m[1]);
   };
 
@@ -100,23 +101,18 @@ function createApi(root) {
   function rootSource() {
     return fs.readFileSync(abs("src", "Root.tsx"), "utf8");
   }
-  // The order videos are listed in: src/order.json, an array of ids. Only the
+  // The order videos are listed in: videos/order.json, an array of ids. Only the
   // order inside a folder matters. One file, so that reordering doesn't touch
   // the videos' own files (which would mark their checks and renders stale).
   const videoOrder = () => {
-    const list = readJson(abs("src", "order.json"), []);
+    const list = readJson(ORDER_FILE, []);
     return Array.isArray(list) ? list : [];
   };
   /** Every video: those in order.json first, in that order, then the rest by name. */
   function videoIds() {
     const order = videoOrder();
     const place = (id) => (order.includes(id) ? order.indexOf(id) : order.length);
-    return fs
-      .readdirSync(abs("src"), { withFileTypes: true })
-      .filter((d) => d.isDirectory() && exists(abs("src", d.name, "voiceover.json")))
-      .map((d) => d.name)
-      .sort()
-      .sort((a, b) => place(a) - place(b));
+    return allVideoIds().sort((a, b) => place(a) - place(b));
   }
 
   // "A / B /" -> "A/B": trimmed parts, no empty ones, at most 80 characters.
@@ -129,14 +125,16 @@ function createApi(root) {
       .slice(0, 80);
 
   function videoInfo(id, full = false) {
-    const dir = abs("src", id);
+    const dir = videoDir(id);
     const script = readJson(path.join(dir, "voiceover.json"), { id, scenes: [] });
     const durations = readJson(path.join(dir, "durations.json"), {});
     const voDir = abs("public", "vo", id);
     const voiced = readJson(path.join(voDir, "voiced.json"), null);
     const scriptTime = mtime(path.join(dir, "voiceover.json"));
-    const registered = new RegExp(`id:\\s*"${id}"`).test(rootSource());
-    const component = fs.readdirSync(dir).find((f) => f.endsWith(".tsx"));
+    // Your own videos are registered by their index.tsx (src/Root.tsx finds
+    // them); the examples in src/ by an entry in src/Root.tsx.
+    const registered = isOwn(id) ? exists(path.join(dir, "index.tsx")) : new RegExp(`id:\\s*"${id}"`).test(rootSource());
+    const component = fs.readdirSync(dir).find((f) => f.endsWith(".tsx") && f !== "index.tsx");
     const source = component ? fs.readFileSync(path.join(dir, component), "utf8") : "";
 
     // Voice, per scene: missing / changed (its text, voice or speed differs
@@ -183,8 +181,8 @@ function createApi(root) {
     const capturesFile = path.join(dir, "captures.json");
     const captureList = readJson(capturesFile, null);
     const captures = (Array.isArray(captureList) ? captureList : []).map((c) => {
-      const png = abs("public", "screens", id, `${c.name}.png`);
-      const meta = readJson(abs("public", "screens", id, `${c.name}.json`), null);
+      const png = path.join(screensDir(id), `${c.name}.png`);
+      const meta = readJson(path.join(screensDir(id), `${c.name}.json`), null);
       return {
         name: c.name,
         url: c.url ?? c.readme,
@@ -197,7 +195,7 @@ function createApi(root) {
     });
 
     // Inputs to the picture: newer than a check or a render means it's out of date.
-    const inputs = Math.max(newest(dir), newest(voDir), newest(abs("public", "screens", id)), newest(abs("src", "shared")));
+    const inputs = Math.max(newest(dir), newest(voDir), newest(screensDir(id)), newest(abs("src", "shared")));
     const check = readJson(path.join(stateDir(id), "check.json"), null);
     const mp4 = ["mp4", "webm"].map((x) => abs("dist", `${id}.${x}`)).find(exists);
     const render = mp4 ? { file: `/api/file/dist/${path.basename(mp4)}?t=${Math.round(mtime(mp4))}`, poster: exists(abs("dist", `${id}.jpg`)) ? `/api/file/dist/${id}.jpg?t=${Math.round(mtime(abs("dist", `${id}.jpg`)))}` : null, time: mtime(mp4), bytes: fs.statSync(mp4).size } : null;
@@ -215,7 +213,7 @@ function createApi(root) {
 
     const draft = !scenes.some((s) => s.built);
     const title = typeof script.title === "string" && script.title.trim() ? script.title.trim() : null;
-    const info = { id, title, folder: cleanFolder(script.folder) || null, lang: script.lang ?? "en", captions: script.captions !== false, voices: voicesFor(script.lang), draft, scenes: full ? scenes : undefined, sceneCount: scenes.length, builtCount: scenes.filter((s) => s.built).length, seconds: totalFrames / FPS, estimated: scenes.some((s) => s.estimate), stages, poster: render?.poster ?? null, registered, component: component ? `src/${id}/${component}` : null };
+    const info = { id, title, folder: cleanFolder(script.folder) || null, lang: script.lang ?? "en", captions: script.captions !== false, voices: voicesFor(script.lang), draft, scenes: full ? scenes : undefined, sceneCount: scenes.length, builtCount: scenes.filter((s) => s.built).length, seconds: totalFrames / FPS, estimated: scenes.some((s) => s.estimate), stages, poster: render?.poster ?? null, registered, component: component ? `${shown(dir)}/${component}` : null };
     if (!full) return info;
     const shots = readJson(path.join(dir, "shots.json"), null);
     const shotDir = abs("dist", id, "shots");
@@ -238,12 +236,12 @@ function createApi(root) {
 
   function command(cmd, id, o = {}) {
     const node = (script, ...a) => [process.execPath, [path.join(root, "scripts", script), ...a]];
-    const keys = new Set(id ? readJson(abs("src", id, "voiceover.json"), { scenes: [] }).scenes.map((s) => s.key) : []);
+    const keys = new Set(id ? readJson(path.join(videoDir(id), "voiceover.json"), { scenes: [] }).scenes.map((s) => s.key) : []);
     const extra = [];
     switch (cmd) {
       case "voice": {
         if (o.voice !== undefined) {
-          const lang = readJson(abs("src", id, "voiceover.json"), {}).lang;
+          const lang = readJson(path.join(videoDir(id), "voiceover.json"), {}).lang;
           if (!voicesFor(lang).includes(o.voice)) throw new Error(`unknown voice ${o.voice}`);
           extra.push("--voice", o.voice);
         }
@@ -289,7 +287,7 @@ function createApi(root) {
   const summary = (j) => ({ n: j.n, cmd: j.cmd, id: j.id, label: j.label, status: j.status, code: j.code, progress: j.progress, queued: j.queued, started: j.started, ended: j.ended });
 
   function addJob(cmd, id, options = {}, chain = null) {
-    if (id !== undefined && (!ID.test(id) || !exists(abs("src", id, "voiceover.json")))) throw new Error(`no video ${id}`);
+    if (id !== undefined && (!ID.test(id) || !exists(path.join(videoDir(id), "voiceover.json")))) throw new Error(`no video ${id}`);
     if (cmd === "make") return makeVideo(id);
     const [bin, args] = command(cmd, id, options);
     const label = ["npm run", cmd === "voice-samples" ? "voice-samples" : cmd, ...(args.length > 1 ? ["--", ...args.slice(1)] : [])].join(" ");
@@ -380,7 +378,7 @@ function createApi(root) {
 
   // ---- writing files ----
   function saveVoiceover(id, body) {
-    const file = abs("src", id, "voiceover.json");
+    const file = path.join(videoDir(id), "voiceover.json");
     const old = readJson(file, null);
     if (!old) throw new Error(`no video ${id}`);
     if (!Array.isArray(body.scenes) || !body.scenes.length) throw new Error("a video needs at least one scene");
@@ -422,7 +420,7 @@ function createApi(root) {
    * unfiled). "/" nests folders ("Series/Part one").
    */
   function setFolder(id, folder) {
-    const file = abs("src", id, "voiceover.json");
+    const file = path.join(videoDir(id), "voiceover.json");
     const old = readJson(file, null);
     if (!old) throw new Error(`no video ${id}`);
     const name = cleanFolder(folder);
@@ -438,19 +436,20 @@ function createApi(root) {
     fs.writeFileSync(file, (JSON.stringify(next, null, 2) + "\n").replace(/\n/g, eol));
   }
 
-  /** Puts these videos (everything in one folder) in this order, in src/order.json. */
+  /** Puts these videos (everything in one folder) in this order, in videos/order.json. */
   function setOrder(ids) {
     const all = new Set(videoIds());
     if (!Array.isArray(ids) || !ids.length || new Set(ids).size !== ids.length || ids.some((id) => !all.has(id))) throw new Error("ids: a list of videos, each one once");
     // Ids of deleted videos drop out here too.
     const rest = videoOrder().filter((id) => all.has(id) && !ids.includes(id));
-    fs.writeFileSync(abs("src", "order.json"), JSON.stringify([...rest, ...ids], null, 2) + "\n");
+    fs.mkdirSync(VIDEOS_DIR, { recursive: true });
+    fs.writeFileSync(ORDER_FILE, JSON.stringify([...rest, ...ids], null, 2) + "\n");
   }
 
   /** Subtitles on or off for the whole video: "captions": false in voiceover.json (no key when on). */
   function setCaptions(id, on) {
     if (typeof on !== "boolean") throw new Error("captions: true or false");
-    const file = abs("src", id, "voiceover.json");
+    const file = path.join(videoDir(id), "voiceover.json");
     const old = readJson(file, null);
     if (!old) throw new Error(`no video ${id}`);
     const { captions, ...rest } = old;
@@ -460,16 +459,17 @@ function createApi(root) {
   }
 
   /**
-   * A new video, ready for the Voice step: src/<id>/ with its narration
-   * (one scene per paragraph), an empty durations.json (`npm run voice`
-   * fills it) and a component with no scenes yet - every scene shows its
-   * words until Claude Code draws it - registered in src/Root.tsx.
+   * A new video, ready for the Voice step: videos/<id>/ (gitignored) with its
+   * narration (one scene per paragraph), an empty durations.json (`npm run
+   * voice` fills it), a component with no scenes yet - every scene shows its
+   * words until Claude Code draws it - and the index.tsx src/Root.tsx finds
+   * it by.
    */
   function createVideo(b) {
     const id = String(b.id ?? "");
     if (!ID.test(id)) throw new Error("name: lowercase letters, digits and dashes, starting with a letter or digit");
-    const dir = abs("src", id);
-    if (exists(dir) || exists(abs("public", "screens", id))) throw new Error(`"${id}" is already taken`);
+    const dir = path.join(VIDEOS_DIR, id);
+    if (exists(dir) || exists(abs("src", id)) || exists(abs("public", "screens", id))) throw new Error(`"${id}" is already taken`);
     const paragraphs = String(b.text ?? "")
       .split(/\r?\n\s*\r?\n/)
       .map((t) => t.replace(/\s+/g, " ").trim())
@@ -482,21 +482,9 @@ function createApi(root) {
     if (!LANGS.includes(lang)) throw new Error(`unknown language ${lang}`);
 
     const pascal = (/^\d/.test(id) ? "Video-" + id : id).split("-").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join("");
-    const camel = pascal.charAt(0).toLowerCase() + pascal.slice(1);
-    const rootFile = abs("src", "Root.tsx");
-    let rootSrc = rootSource();
-    for (const name of [pascal, `${camel}Script`, `${camel}Durations`]) {
-      if (new RegExp(`\\b${name}\\b`).test(rootSrc)) throw new Error(`src/Root.tsx already has ${name} - pick another name`);
-    }
-    const eol = rootSrc.includes("\r\n") ? "\r\n" : "\n";
-    rootSrc = rootSrc.replace(/\r\n/g, "\n");
-    const list = rootSrc.match(/const VIDEOS[^\n]*\n([\s\S]*?)\n\];/);
-    const lastImport = [...rootSrc.matchAll(/^import [^;]+;\n/gm)].pop();
-    if (!list || !lastImport) throw new Error("can't find the VIDEOS list in src/Root.tsx - add the video there by hand");
-
     const component = [
       `import React from "react";`,
-      `import { ExplainerVideo } from "../shared/ExplainerVideo";`,
+      `import { ExplainerVideo } from "../../src/shared/ExplainerVideo";`,
       `import durations from "./durations.json";`,
       `import script from "./voiceover.json";`,
       ``,
@@ -506,17 +494,11 @@ function createApi(root) {
       ``,
     ].join("\n");
 
-    fs.mkdirSync(dir);
+    fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(path.join(dir, "voiceover.json"), JSON.stringify({ id, ...(title && { title }), ...(lang !== "en" && { lang }), scenes }, null, 2) + "\n");
     fs.writeFileSync(path.join(dir, "durations.json"), "{}\n");
     fs.writeFileSync(path.join(dir, `${pascal}.tsx`), component);
-
-    const imports = `import { ${pascal} } from "./${id}/${pascal}";\nimport ${camel}Durations from "./${id}/durations.json";\nimport ${camel}Script from "./${id}/voiceover.json";\n`;
-    const entry = `  { id: "${id}", component: ${pascal}, script: ${camel}Script, durations: ${camel}Durations },\n`;
-    const listEnd = list.index + list[0].length - 2; // just before "];"
-    const importEnd = lastImport.index + lastImport[0].length;
-    rootSrc = rootSrc.slice(0, importEnd) + imports + rootSrc.slice(importEnd, listEnd) + entry + rootSrc.slice(listEnd);
-    fs.writeFileSync(rootFile, rootSrc.replace(/\n/g, eol));
+    fs.writeFileSync(path.join(dir, "index.tsx"), `// src/Root.tsx lists this video by this file.\nexport { ${pascal} as default } from "./${pascal}";\n`);
     return { id };
   }
 
@@ -594,7 +576,7 @@ function createApi(root) {
         changed(made.id);
         return json(res, 200, made);
       }
-      if ((m = p.match(/^\/api\/videos\/([^/]+)$/)) && ID.test(m[1]) && exists(abs("src", m[1], "voiceover.json"))) return json(res, 200, videoInfo(m[1], true));
+      if ((m = p.match(/^\/api\/videos\/([^/]+)$/)) && ID.test(m[1]) && exists(path.join(videoDir(m[1]), "voiceover.json"))) return json(res, 200, videoInfo(m[1], true));
       // Tokens and price of the Claude Code requests that worked on this video (read-only, from the local logs).
       if ((m = p.match(/^\/api\/videos\/([^/]+)\/stats$/)) && req.method === "GET" && ID.test(m[1])) {
         const r = workReport({ repo: root, id: m[1] });

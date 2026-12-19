@@ -21,7 +21,7 @@ captions).
 
 ### 1. Describe the screens
 
-Create `src/<id>/captures.json`:
+Create `videos/<id>/captures.json`:
 
 ```json
 [
@@ -85,7 +85,7 @@ npm run capture -- <id> --only board  # one
 npm run capture -- --url https://example.com --name home   # quick one-off, no config
 ```
 
-This writes `public/screens/<id>/<name>.png` and `<name>.json` (the size and
+This writes `videos/<id>/screens/<name>.png` and `<name>.json` (the size and
 the marks), and `out/screens/<id>/<name>.elements.txt`: every visible
 heading, link, button, field, image and page area with a selector that
 matches it once and its position, for example:
@@ -107,8 +107,8 @@ changes, and the video updates on the next render.
 ### 3. Use it in a scene
 
 ```tsx
-import { Callout, CaptureMeta, contentRect, Cursor, placeCapture, Screenshot, Window } from "../shared/screen";
-import boardMeta from "../../public/screens/<id>/board.json";
+import { Callout, CaptureMeta, contentRect, Cursor, placeCapture, Screenshot, Window } from "../../src/shared/screen";
+import boardMeta from "../../videos/<id>/screens/board.json";
 
 const WIN = { x: 240, y: 40, w: 1440, h: 822 };      // the browser frame on stage
 const AREA = contentRect(WIN);                         // the page area inside it
@@ -203,8 +203,8 @@ In a scene, scroll the tall picture from section to section with
 with the page:
 
 ```tsx
-import { Callout, CaptureMeta, contentRect, pageScroll, placeCapture, ScrollingScreenshot, Window } from "../shared/screen";
-import readmeMeta from "../../public/screens/<id>/readme.json";
+import { Callout, CaptureMeta, contentRect, pageScroll, placeCapture, ScrollingScreenshot, Window } from "../../src/shared/screen";
+import readmeMeta from "../../videos/<id>/screens/readme.json";
 
 const WIN = { x: 240, y: 40, w: 1440, h: 822 };
 const AREA = contentRect(WIN);
@@ -288,11 +288,11 @@ Two limits: an app that raises itself to administrator (`mmc` consoles such
 as Device Manager) can't be driven or closed from a normal terminal - it
 warns, and the user closes the window; and the app shows the user's Windows
 display language, so its control names (and the video) follow it. Check the
-shots for personal data (user names in paths, recent files) before they are
-committed.
+shots for personal data (user names in paths, recent files) before you share
+them or the video.
 
 For other platforms, take the screenshot yourself, put it in
-`public/screens/<id>/`, and write `<name>.json` by hand with the image's size
+`videos/<id>/screens/`, and write `<name>.json` by hand with the image's size
 and the marks you want (measure them in any image editor).
 
 ## Drawn screens - code, terminals, chat
@@ -352,7 +352,7 @@ Rules of thumb:
 
 `npm run shots -- <id>` renders still images from a finished video, each at
 the moment a phrase is spoken, so a written guide always matches the video.
-List them in `src/<id>/shots.json`:
+List them in `videos/<id>/shots.json`:
 
 ```json
 [{ "name": "03-search", "scene": "search", "phrase": "Only the matching", "after": 30 }]

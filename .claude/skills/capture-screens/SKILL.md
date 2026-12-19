@@ -28,7 +28,7 @@ Read `docs/screens.md` first - it has the full captures.json reference.
    `role=...[name="..."]` and `[data-testid=...]`; avoid `>> nth=` and long
    CSS paths. To see the page after some clicks, add a capture with those
    `actions` and read its list. Delete probe files when done
-   (`public/screens/<video-id>/probe.*`).
+   (`videos/<video-id>/screens/probe.*`).
 
    **A README instead of a site:** probe it with
    `npm run capture -- --readme <path-or-raw-url> --id <video-id> --name probe`.
@@ -38,7 +38,7 @@ Read `docs/screens.md` first - it has the full captures.json reference.
    scroll it with `pageScroll` + `ScrollingScreenshot` ("README files" in
    `docs/screens.md`).
 
-3. **Write `src/<id>/captures.json`.** For each state, give `name`, `url`,
+3. **Write `videos/<id>/captures.json`.** For each state, give `name`, `url`,
    `width`/`height` (default 1600x860 fits the standard browser frame),
    `actions` to reach the state, `marks` for everything the narration names,
    and `hide` for cookie banners, chat widgets and anything personal.
@@ -61,9 +61,11 @@ Read `docs/screens.md` first - it has the full captures.json reference.
    Each mark's rect in `<name>.json` should match its row in the list. Fix
    and re-run with `--only`.
 
-   `public/screens/` is committed. Ask the user to open the PNGs once and
-   confirm there is no personal data in them before they commit - the list
-   can't see what is inside images or canvases.
+   Your own videos' screenshots (`videos/<id>/screens/`) are gitignored, but
+   they end up in the video. Ask the user to open the PNGs once and confirm
+   there is no personal data in them - the list can't see what is inside
+   images or canvases. (An example video's `public/screens/<id>/` is
+   committed.)
 
 6. **Hand off.** Tell the user what was captured, then continue with the
    `make-explainer-video` skill, using `placeCapture(meta, area)` in the
@@ -76,7 +78,7 @@ with UI Automation): entries with `"app"` instead of `"url"`, steps that
 click tabs and buttons and type commands, marks by control name, automation
 id or visible text - see "Desktop apps and other tools" in docs/screens.md.
 Warn the user first: the app takes over the screen until the capture ends.
-Elsewhere, ask the user for screenshots (put them in `public/screens/<id>/`)
+Elsewhere, ask the user for screenshots (put them in `videos/<id>/screens/`)
 and write the `<name>.json` with the image size and measured marks. For
 terminals and code, drawing the screen (`CodeView`, `Terminal`, `Chat`) is
 usually better, since they change on screen.

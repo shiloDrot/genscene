@@ -6,3 +6,6 @@ public/vo/
 # Hebrew voice: Piper Noa, renikud and their Python env (`npm run setup-hebrew`)
 tools/
 examples/windbg/sessions/*.txt
+# Your own videos (code, narration, screenshots, scripts): see scripts/lib/paths.mjs
+videos/
+__pycache__/

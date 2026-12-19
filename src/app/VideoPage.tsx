@@ -729,7 +729,7 @@ const VideoTab: React.FC<{ v: VideoDetail }> = ({ v }) => {
     // The waiting steps first, so the next one doesn't start when the running one stops.
     for (const j of [...working.filter((j) => j.status === "queued"), ...working.filter((j) => j.status === "running")]) api.cancel(j.n);
   };
-  const cantRender = !v.component ? "This video has no scene code yet - ask Claude Code for the pictures first." : !v.registered ? `This video isn't listed in src/Root.tsx, so it can't be previewed or rendered.` : "";
+  const cantRender = !v.component ? "This video has no scene code yet - ask Claude Code for the pictures first." : !v.registered ? `This video has no index.tsx (export default the video), so src/Root.tsx can't list it - it can't be previewed or rendered.` : "";
 
   const examples = (
     <Examples

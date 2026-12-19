@@ -192,7 +192,7 @@ const Home: React.FC<{ videos: VideoSummary[] | null }> = ({ videos }) => {
  * The home list: folders first ("folder" in a video's voiceover.json; click
  * to open or close, remembered in this browser), then videos with no folder.
  * Inside a folder, drag a video or use its arrows to move it; the order is
- * kept in src/order.json and the studio lists videos the same way.
+ * kept in videos/order.json and the studio lists videos the same way.
  */
 const VideoRows: React.FC<{ node: FolderNode<VideoSummary>; depth: number }> = ({ node, depth }) => {
   const ctx = React.useContext(AppContext);

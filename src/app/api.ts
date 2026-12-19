@@ -118,7 +118,7 @@ export const api = {
   video: (id: string) => call<VideoDetail>("GET", `/api/videos/${id}`),
   saveVoiceover: (id: string, scenes: { key: string; text: string; caption?: string; voice?: string; speed?: number }[]) => call("PUT", `/api/videos/${id}/voiceover`, { scenes }),
   setFolder: (id: string, folder: string) => call("PUT", `/api/videos/${id}/folder`, { folder }),
-  /** Lists these videos (everything in one folder) in this order: src/order.json. */
+  /** Lists these videos (everything in one folder) in this order: videos/order.json. */
   setOrder: (ids: string[]) => call("PUT", "/api/order", { ids }),
   setCaptions: (id: string, captions: boolean) => call("PUT", `/api/videos/${id}/captions`, { captions }),
   jobs: () => call<{ jobs: (Job & { log: string })[] }>("GET", "/api/jobs"),

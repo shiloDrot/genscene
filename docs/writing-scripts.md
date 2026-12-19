@@ -82,7 +82,7 @@ callout.
 ## Script format
 
 Write the script as Markdown first (keep it next to the code, e.g.
-`scripts/<id>.md`), then copy the narration into `src/<id>/voiceover.json`.
+`videos/<id>/script.md`), then copy the narration into `videos/<id>/voiceover.json`.
 
 ```markdown
 # <Title>
@@ -128,7 +128,7 @@ cache works"). The dashboard shows it; the `id` stays the folder name.
 series ("The Journey of a System Call"); `/` nests ("Series/Deep dives").
 It never appears in the video. The **Folder** box at the top of a video's
 page in the dashboard sets it. Give every episode of a series the same one.
-Inside a folder, videos are listed in the order of `src/order.json` (a list of
+Inside a folder, videos are listed in the order of `videos/order.json` (a list of
 ids): drag a video in the dashboard's list, or use its arrows, or edit the
 file. A video that isn't in it comes after the others; add new episodes there.
 `"captions": false` - no subtitles anywhere in the video (preview, check and

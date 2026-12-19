@@ -226,9 +226,6 @@ const Install: React.FC<SceneProps> = ({ text, voFrames }) => {
 };
 ```
 
-The `jotpad` example (`src/jotpad/`) explains a project from its README
-this way, mixed with animated scenes and a drawn terminal.
-
 Each stop eases the page (36 frames by default, `dur` to change) until its
 mark is just below the top. Point a callout only once the scroll has
 landed, or it slides with the page. To zoom into a code block, use the

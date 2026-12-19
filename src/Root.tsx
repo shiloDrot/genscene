@@ -3,6 +3,9 @@ import type { CompositionDef } from "./engine";
 import { HowACacheWorks } from "./how-a-cache-works/Cache";
 import cacheDurations from "./how-a-cache-works/durations.json";
 import cacheScript from "./how-a-cache-works/voiceover.json";
+import { HebrewHello } from "./hebrew-hello/HebrewHello";
+import hebrewDurations from "./hebrew-hello/durations.json";
+import hebrewScript from "./hebrew-hello/voiceover.json";
 import { IconGallery } from "./icon-gallery/IconGallery";
 import { ReadingAnError } from "./reading-an-error/ReadingAnError";
 import errorDurations from "./reading-an-error/durations.json";
@@ -36,6 +39,7 @@ const EXAMPLES: { id: string; component: React.FC; script: VoiceoverScript; dura
   { id: "editing-by-hand", component: EditingByHand, script: editingScript, durations: editingDurations },
   { id: "how-to-calculate-fraction", component: HowToCalculateFraction, script: howToCalculateFractionScript, durations: howToCalculateFractionDurations },
   { id: "building-a-scene", component: BuildingAScene, script: buildingScript, durations: buildingDurations },
+  { id: "hebrew-hello", component: HebrewHello, script: hebrewScript, durations: hebrewDurations },
 ];
 
 // Your own videos: every videos/<id>/ (gitignored) with an index.tsx, whose

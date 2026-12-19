@@ -184,7 +184,7 @@ const env = (s) => s.replace(/\$\{(\w+)\}/g, (_, v) => {
   if (process.env[v] === undefined) throw new Error(`environment variable ${v} is not set`);
   return process.env[v];
 });
-// A repo-relative path keeps its ?query / #hash (e.g. examples/windbg/index.html#readfile:stack).
+// A repo-relative path keeps its ?query / #hash (e.g. videos/windbg/index.html#readfile:stack).
 const resolveUrl = (u) => {
   if (/^[a-z]+:/i.test(u)) return u;
   const [, file, rest] = u.match(/^([^?#]*)(.*)$/);

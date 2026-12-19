@@ -18,6 +18,8 @@ code, fixes). Voice, capture and rendering run locally. Use the text outputs
 the user asks. Give the user `npm run studio` and `npm run publish` to run,
 or point them to the dashboard (`npm start`), which has buttons for both.
 
+- Installing, or a basic failure (npm install, no browser found, the voice
+  or a render won't start) -> the `setup-genscene` skill.
 - New or changed narration -> the `write-explainer-script` skill and
   `docs/writing-scripts.md`.
 - Screenshots of a website / web app (or, on Windows, a desktop app) -> the `capture-screens` skill and

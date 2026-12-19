@@ -50,6 +50,16 @@ can write the script and scene code for you, but it's optional - see
 
 New here? Follow [the complete guide](docs/guide.md) - it starts with the simplest possible video.
 
+**Let Claude Code install it.** In [Claude Code](https://claude.com/claude-code),
+in an empty folder, paste:
+
+> Clone https://github.com/shiloDrot/genscene and set it up.
+
+It clones the repo and runs `/setup-genscene`: checks Node and your browser,
+installs, voices and renders one example video to prove everything works,
+sets up the Hebrew voice if you want it, and opens the dashboard. Already
+cloned? Open the folder in Claude Code and type `/setup-genscene`.
+
 Prefer buttons? `npm start` opens **the dashboard** on your own computer.
 **+ New video** starts one from its name and words (one paragraph per scene).
 Each video has three steps: **Voice** (edit the narration; **Save & voice**
@@ -160,9 +170,10 @@ src/Root.tsx (COMPOSITIONS) --(npm run publish)--> dist/<id>.mp4 / .jpg
 
 ### With Claude Code
 
-Three [Claude Code skills](https://docs.claude.com/en/docs/claude-code/skills)
+Four [Claude Code skills](https://docs.claude.com/en/docs/claude-code/skills)
 ship in `.claude/skills/`:
 
+- `/setup-genscene` installs GenScene and checks that voice and rendering work.
 - `/write-explainer-script` turns a topic into a script.
 - `/capture-screens` screenshots your website or web app for a video, with
   the elements to point at.

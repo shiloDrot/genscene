@@ -41,7 +41,9 @@ Skip it if `node_modules/` exists and `npm ls --depth=0` reports no missing
 packages. On errors: a proxy or offline machine (`ETIMEDOUT`, `ENOTFOUND`),
 a too-old Node (`EBADENGINE`), or file locks on Windows (close other
 terminals or editors running in this folder, then retry). `npm audit`
-warnings are not failures.
+warnings are not failures, and neither are npm 11's `allow-scripts`
+warnings (esbuild, onnxruntime-node, sharp, protobufjs): none of those
+install scripts is needed - leave them unapproved.
 
 ## 3. Check the code
 
@@ -89,7 +91,9 @@ Ask first; skip otherwise. Details in `docs/hebrew.md`.
   instead, which is fine.
 - Test: `npm run voice -- hebrew-hello` (Noa) or
   `npm run voice -- hebrew-hello --voice he_blue_tamar --speed 1.15`
-  (the voice the example was made with).
+  (the voice the example was made with). Another voice or speed rewrites
+  the committed `src/hebrew-hello/durations.json`; restore it afterwards
+  with `git checkout src/hebrew-hello/durations.json`.
 
 ## 7. Open the dashboard and hand off
 

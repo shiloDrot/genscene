@@ -187,9 +187,10 @@ works".
 - **The video came out as `.webm`.** That browser can't encode H.264 (some
   Chromium builds). Render with Chrome or Edge for an MP4, or keep the WebM -
   it plays everywhere except older Apple software.
-- **Rendering is slow.** The H.264 encoder is the limit (about 2-3x the
-  video's length the first time; a re-render encodes only the scenes that
-  changed). For a draft, `--hardware` uses the GPU encoder, which is
+- **Rendering is slow.** Capturing frames from Chrome is the limit (about
+  50 ms a frame; still moments are captured once, and a re-render encodes
+  only the scenes that changed). Each render ends with a line saying where
+  the time went. For a draft, `--hardware` uses the GPU encoder, which is
   faster but on some machines leaves a 1-pixel line on the bottom edge.
 - **A re-render shows an old version of a scene.** The renderer reuses a
   scene when every frame's HTML and files match the last render. If a

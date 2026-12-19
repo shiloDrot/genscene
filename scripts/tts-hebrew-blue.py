@@ -40,6 +40,11 @@ RAW_IPA = re.compile(r"\[\[(.+?)\]\]")
 LANG_TAG = re.compile(r"</?he>")
 # Fixed noise per scene, so voicing the same text again gives the same audio.
 SEED = 1234
+# BlueTTS times each piece of a long scene (about 300 sounds) on its own, and a
+# long piece comes out much faster than a short one (51 vs 66 ms a sound at
+# speed 0.9), so the last sentence of a long scene dragged. One fixed pace (the
+# short pieces' natural pace, seconds a sound before --speed) keeps it even.
+PACE = 0.06
 
 
 def log(*a):
@@ -55,7 +60,36 @@ def load(bundle: str, voice: str):
     with contextlib.redirect_stdout(sys.stderr):
         from blue_onnx import BlueTTS
 
-        return BlueTTS(onnx_dir=str(Path(bundle, "onnx")), style_json=str(style), precision="int8")
+        tts = BlueTTS(onnx_dir=str(Path(bundle, "onnx")), style_json=str(style), precision="int8")
+    try:
+        import polyg2p  # noqa: F401  BlueTTS's English reader, loaded by BlueTTS on the first English word
+    except ImportError as e:
+        # A native DLL: Windows Smart App Control can refuse to load it. Read
+        # English with Kokoro's reader instead (scripts/lib/phonemize-en.mjs).
+        log(f"[WARN] BlueTTS's English reader can't load ({e}); reading English words with Kokoro's reader instead")
+        tts.tts.g2p._poly = KokoroEnglish()
+    return tts
+
+
+class KokoroEnglish:
+    """Stands in for polyg2p's Phonemizer (English only), through one Node process."""
+
+    def __init__(self):
+        import subprocess
+
+        node = os.environ.get("NODE_BIN") or "node"
+        helper = Path(__file__).with_name("lib") / "phonemize-en.mjs"
+        self.proc = subprocess.Popen([node, str(helper)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding="utf-8")
+
+    def phonemize(self, text: str, code: str) -> str:
+        if code != "en":
+            raise RuntimeError(f"no reader for {code!r} without polyg2p")
+        self.proc.stdin.write(json.dumps(text) + "\n")
+        self.proc.stdin.flush()
+        line = self.proc.stdout.readline()
+        if not line:
+            raise RuntimeError("the English reader (scripts/lib/phonemize-en.mjs) stopped")
+        return json.loads(line)
 
 
 def to_ipa(tts, text: str) -> str:
@@ -84,7 +118,7 @@ def speak(tts, ipa: str, speed: float):
 
     np.random.seed(SEED)
     with contextlib.redirect_stdout(sys.stderr):
-        audio, rate = tts.synthesize(f"<he>{ipa}</he>", lang="he", speed=speed, text_is_phonemes=True)
+        audio, rate = tts.synthesize(f"<he>{ipa}</he>", lang="he", speed=speed, text_is_phonemes=True, pace_blend=1.0, pace_dpt_ref=PACE)
     return audio, rate
 
 

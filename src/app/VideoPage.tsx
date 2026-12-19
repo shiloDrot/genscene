@@ -34,8 +34,10 @@ const MAKE_CMDS = ["voice", "capture", "check", "publish"];
  * it moves or its key is renamed: `k:<key>` for a scene as saved, random for
  * a new one. Never sent to the server.
  */
-type Draft = { uid: string; key: string; text: string; caption?: string };
-const fromVideo = (v: VideoDetail): Draft[] => v.scenes.map((s) => ({ uid: `k:${s.key}`, key: s.key, text: s.text, ...(s.caption ? { caption: s.caption } : {}) }));
+/** A scene card: `voice` / `speed` are the scene's own (unset: the video's default). */
+type Draft = { uid: string; key: string; text: string; caption?: string; voice?: string; speed?: number };
+const fromVideo = (v: VideoDetail): Draft[] =>
+  v.scenes.map((s) => ({ uid: `k:${s.key}`, key: s.key, text: s.text, ...(s.caption ? { caption: s.caption } : {}), ...s.own }));
 const strip = (d: Draft[]) => d.map(({ uid: _uid, ...rest }) => rest);
 const same = (a: Draft[], b: Draft[]) => JSON.stringify(strip(a)) === JSON.stringify(strip(b));
 /** The key a card had when it was last saved, if it was. */
@@ -246,7 +248,10 @@ export const Examples: React.FC<{ title: string; items: { what: string; text: st
 
 // ---------------------------------------------------------------- script
 
-const SPEEDS = [0.8, 0.85, 0.9, 0.95, 1, 1.05, 1.1, 1.15, 1.2];
+// The speed bar's range, as `npm run voice -- --speed` and the dashboard server accept it.
+const SPEED_MIN = 0.5;
+const SPEED_MAX = 2;
+const SPEED_STEP = 0.05;
 
 const ScriptTab: React.FC<{
   v: VideoDetail;
@@ -296,6 +301,18 @@ const ScriptTab: React.FC<{
   };
 
   const voiceSettingsChanged = !!v.voice && (v.voice.voice !== voice || v.voice.speed !== speed);
+  /** A saved scene that reads with the default, which the voice card has changed (not voiced yet). */
+  const usesChangedDefault = (sc: { own: { voice?: string; speed?: number } }) =>
+    !!v.voice && ((v.voice.voice !== voice && sc.own.voice === undefined) || (v.voice.speed !== speed && sc.own.speed === undefined));
+  // Scene cards showing their own-voice row (it also shows while a scene has its own settings).
+  const [ownOpen, setOwnOpen] = useState<Set<string>>(new Set());
+  // The voice card opens by itself when its settings differ from the voiced
+  // ones, and then stays open (moving the speed back to where it was mustn't
+  // fold it under the pointer) until its title is clicked.
+  const [voiceOpen, setVoiceOpen] = useState(voiceSettingsChanged);
+  useEffect(() => {
+    if (voiceSettingsChanged) setVoiceOpen(true);
+  }, [voiceSettingsChanged]);
   const unvoiced = v.scenes.filter((s) => s.voice !== "ok").length;
   const voicing = ctx.busy("voice", v.id);
   const dup = drafts.find((d, i) => drafts.findIndex((x) => x.key === d.key) !== i);
@@ -315,9 +332,10 @@ const ScriptTab: React.FC<{
       if (dirty) await api.saveVoiceover(v.id, strip(drafts));
       const fresh = await api.video(v.id);
       onSaved(fresh);
-      const keys = fresh.scenes.filter((s) => s.voice !== "ok").map((s) => s.key);
-      if (!voiceSettingsChanged && keys.length === 0) return ctx.notify(dirty ? "Saved. Every scene was already voiced with this text." : "Every scene is already voiced with this text.");
-      const all = voiceSettingsChanged || !fresh.voice || keys.length === fresh.scenes.length;
+      // What's out of date, plus the scenes that read with a default the voice card changed.
+      const keys = fresh.scenes.filter((s) => s.voice !== "ok" || usesChangedDefault(s)).map((s) => s.key);
+      if (keys.length === 0) return ctx.notify(dirty ? "Saved. Every scene was already voiced like this." : "Every scene is already voiced like this.");
+      const all = !fresh.voice || keys.length === fresh.scenes.length;
       await ctx.run("voice", v.id, all ? { voice, speed } : { voice, speed, only: keys });
     } catch (e) {
       ctx.notify((e as Error).message, true);
@@ -339,7 +357,6 @@ const ScriptTab: React.FC<{
 
   const added = drafts.filter((d) => !savedKeyOf(d)).map((d) => d.key);
   const removed = saved.filter((s) => !drafts.some((d) => d.uid === s.uid)).map((s) => s.key);
-  const speeds = SPEEDS.includes(speed) ? SPEEDS : [...SPEEDS, speed].sort((a, b) => a - b);
 
   return (
     <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 280px", gap: 20 }}>
@@ -347,8 +364,17 @@ const ScriptTab: React.FC<{
         {drafts.map((d, i) => {
           const was = savedKeyOf(d);
           const s = was ? v.scenes.find((x) => x.key === was) : undefined;
-          const edited = s ? s.text !== d.text || s.key !== d.key || (s.caption ?? undefined) !== d.caption : true;
-          const status = !s ? "new" : edited ? "edited" : s.voice;
+          const edited = s ? s.text !== d.text || s.key !== d.key || (s.caption ?? undefined) !== d.caption || s.own.voice !== d.voice || s.own.speed !== d.speed : true;
+          const status = !s ? "new" : edited ? "edited" : s.voice === "ok" && usesChangedDefault(s) ? "default" : s.voice;
+          const hasOwn = d.voice !== undefined || d.speed !== undefined;
+          const showOwn = hasOwn || ownOpen.has(d.uid);
+          const toggleOwn = (open: boolean) =>
+            setOwnOpen((o) => {
+              const n = new Set(o);
+              if (open) n.add(d.uid);
+              else n.delete(d.uid);
+              return n;
+            });
           const isRenaming = renaming?.uid === d.uid;
           const renamedBuilt = s?.built && s.key !== d.key;
           return (
@@ -389,10 +415,12 @@ const ScriptTab: React.FC<{
                 )}
                 {status === "ok" && <Badge stage="ok">voiced</Badge>}
                 {status === "changed" && <Badge stage="stale">out of date</Badge>}
+                {status === "default" && <Badge stage="stale">new default, not voiced</Badge>}
                 {status === "missing" && <Badge stage="todo">not voiced yet</Badge>}
                 {(status === "edited" || status === "new") && <Badge stage="stale">{status === "new" ? "new, unsaved" : "unsaved"}</Badge>}
                 <span className="muted" style={{ fontSize: 13 }}>
                   {s?.seconds != null && !edited ? `${s.seconds.toFixed(1)} s` : `~${Math.max(2, d.text.length / 15).toFixed(0)} s`} - {d.text.split(/\s+/).filter(Boolean).length} words
+                  {hasOwn && ` - ${[d.voice !== undefined ? voiceLabel(d.voice) : null, d.speed !== undefined ? `${d.speed}x` : null].filter(Boolean).join(", ")}`}
                 </span>
                 <span style={{ marginLeft: "auto", display: "flex", gap: 4 }}>
                   {s?.wav && <audio src={s.wav} controls preload="none" aria-label={`Hear scene ${i + 1}`} style={{ height: 30, width: 200 }} />}
@@ -428,7 +456,63 @@ const ScriptTab: React.FC<{
                   </Button>
                 </div>
               ) : null}
+              {showOwn && (
+                <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 6, flexWrap: "wrap" }}>
+                  <span className="muted" style={{ fontSize: 13, width: 70 }}>This scene</span>
+                  <select
+                    aria-label={`Scene ${i + 1} voice`}
+                    value={d.voice ?? ""}
+                    onChange={(e) => update(i, { voice: e.target.value || undefined })}
+                    style={{ width: 190 }}
+                  >
+                    <option value="">Default voice ({voiceLabel(voice)})</option>
+                    {voices.map((x) => (
+                      <option key={x} value={x}>
+                        {voiceLabel(x)}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    type="range"
+                    aria-label={`Scene ${i + 1} speed`}
+                    min={SPEED_MIN}
+                    max={SPEED_MAX}
+                    step={SPEED_STEP}
+                    value={d.speed ?? speed}
+                    onChange={(e) => update(i, { speed: Math.round(Number(e.target.value) * 100) / 100 })}
+                    aria-valuetext={`${d.speed ?? speed}x`}
+                    style={{ flex: 1, minWidth: 120, accentColor: UI.accent, opacity: d.speed === undefined ? 0.5 : 1 }}
+                  />
+                  <span style={{ width: 92, fontSize: 13, fontVariantNumeric: "tabular-nums" }}>
+                    {d.speed === undefined ? (
+                      <span className="muted">default {speed}x</span>
+                    ) : (
+                      <>
+                        <b>{d.speed}x</b>{" "}
+                        <button type="button" className="linkbtn" style={{ fontSize: 12 }} onClick={() => update(i, { speed: undefined })} title="Use the video's default speed">
+                          default
+                        </button>
+                      </>
+                    )}
+                  </span>
+                  <Button
+                    small
+                    kind="ghost"
+                    onClick={() => {
+                      update(i, { voice: undefined, speed: undefined });
+                      toggleOwn(false);
+                    }}
+                  >
+                    Use the defaults
+                  </Button>
+                </div>
+              )}
               <div style={{ display: "flex", gap: 6, marginTop: 6 }}>
+                {!showOwn && (
+                  <Button small kind="ghost" onClick={() => toggleOwn(true)} title="Read this scene with another voice or speed than the rest of the video">
+                    + own voice or speed
+                  </Button>
+                )}
                 {d.caption === undefined && (
                   <Button small kind="ghost" onClick={() => update(i, { caption: d.text })} title="Spell a word the way it sounds in the text, and the real way in the caption">
                     + different caption
@@ -479,9 +563,9 @@ const ScriptTab: React.FC<{
             {!v.voice && hebrew && " Hebrew needs a one-time setup first: npm run setup-hebrew (see docs/hebrew.md)."}
           </span>
         </div>
-        <details className="card" style={{ padding: 14 }} open={voiceSettingsChanged || undefined}>
+        <details className="card" style={{ padding: 14 }} open={voiceOpen} onToggle={(e) => setVoiceOpen(e.currentTarget.open)}>
           <summary style={{ cursor: "pointer", fontWeight: 600 }}>
-            Voice: {voiceLabel(voice)}
+            Default voice: {voiceLabel(voice)}
             {speed !== 1 ? `, ${speed}x` : ""}
           </summary>
           <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 10 }}>
@@ -500,19 +584,41 @@ const ScriptTab: React.FC<{
                 </Button>
               )}
             </label>
-            <label style={{ display: "flex", gap: 8, alignItems: "center" }}>
-              <span style={{ width: 50 }}>Speed</span>
-              <select value={speed} onChange={(e) => setSpeed(Number(e.target.value))} style={{ flex: 1 }}>
-                {speeds.map((x) => (
-                  <option key={x} value={x}>
-                    {x === 1 ? "1x (normal)" : `${x}x`}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+              <label style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                <span style={{ width: 50 }}>Speed</span>
+                <input
+                  type="range"
+                  min={SPEED_MIN}
+                  max={SPEED_MAX}
+                  step={SPEED_STEP}
+                  value={speed}
+                  onChange={(e) => setSpeed(Math.round(Number(e.target.value) * 100) / 100)}
+                  aria-valuetext={`${speed}x`}
+                  style={{ flex: 1, minWidth: 0, accentColor: UI.accent }}
+                />
+                <span style={{ width: 44, textAlign: "right", fontVariantNumeric: "tabular-nums", fontWeight: 600 }}>{speed}x</span>
+              </label>
+              <div className="muted" style={{ display: "flex", justifyContent: "space-between", fontSize: 12, marginLeft: 58, marginRight: 52 }}>
+                <span>{SPEED_MIN}x</span>
+                {speed === 1 ? (
+                  <span>normal</span>
+                ) : (
+                  <button type="button" className="linkbtn" style={{ fontSize: 12 }} onClick={() => setSpeed(1)}>
+                    back to 1x
+                  </button>
+                )}
+                <span>{SPEED_MAX}x</span>
+              </div>
+              {(speed < 0.85 || speed > 1.15) && (
+                <span className="muted" style={{ fontSize: 12 }}>
+                  Far from 1x the voice can sound unnatural - listen to a scene before voicing them all.
+                </span>
+              )}
+            </div>
             {voiceSettingsChanged && (
               <span style={{ fontSize: 13, color: UI.warn }}>
-                Voiced with {voiceLabel(v.voice!.voice)} at {v.voice!.speed}x - a new voice or speed re-reads every scene.
+                Default was {voiceLabel(v.voice!.voice)} at {v.voice!.speed}x - a new default re-reads the scenes that use it (not those with their own).
               </span>
             )}
             <Button disabled={voicing || dirty} onClick={() => ctx.run("voice", v.id, { voice, speed })}>

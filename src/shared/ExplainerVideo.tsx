@@ -14,6 +14,8 @@ export type SceneProps = { text: string; voFrames: number; frames: number };
 // beats and phraseAt() still use `text`.
 // `lang` is the video's language ("en" when missing; "he" = Hebrew): it picks
 // the voice in `npm run voice` and, for Hebrew, makes the video right to left.
+// `voice` / `speed`, when set, are the voice and speed (0.5-2) this scene is
+// read with, instead of the video's default (`npm run voice -- --voice --speed`).
 // `hold`, when set, keeps the scene's picture on screen for that many seconds
 // after the voice ends, in silence - e.g. the closing card under a YouTube end
 // screen (its elements sit over the last 5-20 s of the video).
@@ -26,7 +28,7 @@ export type VoiceoverScript = {
   folder?: string;
   lang?: string;
   captions?: boolean;
-  scenes: { key: string; text: string; caption?: string; say?: string; starts?: number[]; hold?: number }[];
+  scenes: { key: string; text: string; caption?: string; say?: string; starts?: number[]; hold?: number; voice?: string; speed?: number }[];
 };
 /** A scene's measured sentence starts as scene frames, or undefined to estimate. */
 export const sentenceFrames = (starts?: number[]) => starts?.map((t) => LEAD + Math.round(t * FPS));

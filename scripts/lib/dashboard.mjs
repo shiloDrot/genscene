@@ -14,6 +14,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { FPS, LEAD, TAIL } from "./timing.mjs";
 import { workReport } from "./work.mjs";
+import { spokenText } from "./spoken.mjs";
 
 const ID = /^[a-z0-9][a-z0-9-]{0,60}$/;
 const KEY = /^[A-Za-z][\w-]{0,40}$/;
@@ -138,20 +139,41 @@ function createApi(root) {
     const component = fs.readdirSync(dir).find((f) => f.endsWith(".tsx"));
     const source = component ? fs.readFileSync(path.join(dir, component), "utf8") : "";
 
-    // Voice, per scene: missing / changed (text differs from what was voiced) / ok.
+    // Voice, per scene: missing / changed (its text, voice or speed differs
+    // from what it was voiced with) / ok. A scene's voice and speed are its
+    // own ("voice", "speed" in voiceover.json), else the video's default -
+    // the one it was last voiced with. voiced.json from before per-scene
+    // settings has only the text; those scenes used the default.
     let start = 0;
     const scenes = script.scenes.map((s) => {
       const wav = path.join(voDir, `${s.key}.wav`);
       const seconds = durations[s.key];
+      const record = voiced?.scenes?.[s.key];
+      const voicedWith = record === undefined ? null : typeof record === "string" ? { text: record, voice: voiced.voice, speed: voiced.speed } : record;
+      const wanted = { voice: s.voice ?? voiced?.voice, speed: s.speed ?? voiced?.speed };
       let voice = "ok";
       if (seconds === undefined || !exists(wav)) voice = "missing";
-      else if (voiced?.scenes?.[s.key] !== undefined) voice = voiced.scenes[s.key] === (s.say ?? s.text) ? "ok" : "changed";
+      else if (voicedWith) voice = voicedWith.text === spokenText(s, script) && voicedWith.voice === wanted.voice && voicedWith.speed === wanted.speed ? "ok" : "changed";
       else if (mtime(wav) < scriptTime) voice = "changed";
       const voFrames = Math.ceil((seconds ?? Math.max(2, s.text.length / 15)) * FPS); // same estimate as sceneFrames()
       const frames = LEAD + voFrames + TAIL + Math.round((s.hold ?? 0) * FPS);
       // A scene has a picture once the scene code names its key (`hook: Hook` in `scenes`); until then it shows its words.
       const built = new RegExp(`[{,\\s]${s.key}\\s*[:,}]`).test(source);
-      const scene = { ...s, built, seconds: seconds ?? null, estimate: seconds === undefined, voice, start, frames, wav: exists(wav) ? `/vo/${id}/${s.key}.wav?t=${Math.round(mtime(wav))}` : null };
+      // `voice` is the scene's voicing status here; its own settings travel as `own`.
+      const own = { ...(s.voice !== undefined ? { voice: s.voice } : {}), ...(s.speed !== undefined ? { speed: s.speed } : {}) };
+      const scene = {
+        ...s,
+        own,
+        voicedWith: voicedWith && exists(wav) ? { voice: voicedWith.voice, speed: voicedWith.speed } : null,
+        built,
+        seconds: seconds ?? null,
+        estimate: seconds === undefined,
+        voice,
+        start,
+        frames,
+        wav: exists(wav) ? `/vo/${id}/${s.key}.wav?t=${Math.round(mtime(wav))}` : null,
+      };
+      delete scene.speed;
       start += frames;
       return scene;
     });
@@ -371,8 +393,20 @@ function createApi(root) {
       if (!text) throw new Error(`scene "${s.key}" has no text`);
       const out = { key: s.key, text };
       if (s.caption && String(s.caption).trim()) out.caption = String(s.caption).replace(/\s+/g, " ").trim();
+      // The scene's own voice and speed (none: the video's default).
+      if (s.voice !== undefined && s.voice !== null && s.voice !== "") {
+        if (!voicesFor(old.lang).includes(s.voice)) throw new Error(`scene "${s.key}": unknown voice ${s.voice}`);
+        out.voice = s.voice;
+      }
+      if (s.speed !== undefined && s.speed !== null) {
+        const sp = Math.round(Number(s.speed) * 100) / 100;
+        if (!(sp >= 0.5 && sp <= 2)) throw new Error(`scene "${s.key}": speed must be between 0.5 and 2`);
+        out.speed = sp;
+      }
       // Measured sentence starts only stay valid while the text is the same.
       const before = old.scenes.find((o) => o.key === s.key);
+      // The silent hold at the end (e.g. under a YouTube end screen) stays.
+      if (before?.hold !== undefined) out.hold = before.hold;
       if (before?.starts && before.text === text) out.starts = before.starts;
       // So does the respelling the Hebrew voice reads.
       if (before?.say && before.text === text) out.say = before.say;

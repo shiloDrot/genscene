@@ -145,6 +145,12 @@ Optional per scene:
 - `"say"` - Hebrew only: what the voice reads instead of `text`, to fix a
   misread word (respelled, or exact sounds in `[[...]]`); captions and timing
   still use `text`.
+- `"voice"` / `"speed"` - this scene's own voice (e.g. `"am_michael"`) and
+  speed (0.5-2), instead of the video's default (`npm run voice -- <id>
+  --voice ... --speed ...`, or the dashboard's Voice card). For a slower
+  scene on a hard idea, or a second speaker. In the dashboard: **+ own voice
+  or speed** on the scene. Changing a scene's own setting re-voices only that
+  scene; changing the default re-voices the scenes that use it.
 - `"hold"` - seconds the scene's picture stays up after the voice ends, in
   silence. For a YouTube upload, give the closing scene `"hold": 3` and use
   `<ClosingCard title="..." endScreen recap={[...]} />`: recap cards appear as

@@ -95,8 +95,9 @@ export async function openEngine() {
    * YouTube). Then the chunks are joined without re-encoding and the
    * voiceover is mixed in.
    *
-   * `concurrency`: pages capturing frames in parallel (the encoder is usually
-   * the limit, so more rarely helps). `hardware`: GPU H.264 encoder - about
+   * `concurrency`: pages capturing frames in parallel. Chrome captures one
+   * frame at a time per browser, so more than 2 rarely helps (measured: 4
+   * pages were slower). `hardware`: GPU H.264 encoder - about
    * twice as fast, may leave a 1-pixel line at the bottom edge; for drafts.
    * `fresh`: ignore kept chunks and encode everything again.
    */
@@ -105,6 +106,11 @@ export async function openEngine() {
     const { width, height, fps, durationInFrames, markers = [] } = views[0].meta;
     const t0 = Date.now();
     const elapsed = () => `${((Date.now() - t0) / 1000).toFixed(0)} s`;
+    // Where the time goes, printed at the end: wall-clock seconds per phase,
+    // and (inside "encode") the busy time of each step - capture and encoding
+    // overlap, so those two can add up to more than the phase.
+    const time = { check: 0, encode: 0, join: 0, render: 0, screenshot: 0, encoder: 0 };
+    const since = (t) => (Date.now() - t) / 1000;
 
     // 1. Fingerprint every frame (no capture): each page takes a stretch.
     const prints = new Array(durationInFrames);
@@ -122,6 +128,8 @@ export async function openEngine() {
         }
       }),
     );
+
+    time.check = since(t0);
 
     // 2. Chunks: one per scene, or (without markers) every 10 s.
     const cuts = chunked
@@ -185,15 +193,22 @@ export async function openEngine() {
           views.map(async (v, k) => {
             const run = runs[r + k];
             if (!run) return null;
+            let t = Date.now();
             await v.setFrame(run.frame);
-            return (await v.screenshot({ type: "jpeg", quality })).toString("base64");
+            time.render += since(t);
+            t = Date.now();
+            const shot = (await v.screenshot({ type: "jpeg", quality })).toString("base64");
+            time.screenshot += since(t);
+            return shot;
           }),
         );
         encoding = encoding.then(async () => {
           for (let k = 0; k < batch.length; k++) {
             const run = runs[r + k];
             if (!batch[k]) continue;
+            const t = Date.now();
             await enc.evaluate(([b64, i, n]) => window.__encoder.addFrame(b64, i, n), [batch[k], run.frame - c.start, run.frames]);
+            time.encoder += since(t);
             done += run.frames;
             captured++;
           }
@@ -209,6 +224,7 @@ export async function openEngine() {
     }
     progress();
     process.stdout.write("\n");
+    time.encode = since(t1);
 
     // 4. Join the chunks (no re-encoding) and mix in the voiceover.
     await enc.route("**/__render-cache/**", (route) => {
@@ -247,7 +263,12 @@ export async function openEngine() {
     // Keep only this render's chunks: an old version of a scene isn't reused.
     const keep = new Set(chunks.map((c) => path.basename(c.file)));
     for (const name of fs.readdirSync(dir)) if (!keep.has(name)) fs.rmSync(path.join(dir, name), { force: true });
+    time.join = since(t0) - time.check - time.encode;
     console.log(`  ${id}: encoded ${captured} pictures for ${todoFrames} of ${durationInFrames} frames in ${elapsed()}`);
+    const f = (x) => `${x.toFixed(1)} s`;
+    console.log(
+      `  ${id}: time - check ${f(time.check)}, encode ${f(time.encode)} (drawing frames ${f(time.render)}, screenshots ${f(time.screenshot)}, encoder ${f(time.encoder)}), join + audio ${f(time.join)}`,
+    );
     await Promise.all(views.map((v) => v.page.context().close()));
     await encContext.close();
     return { file, ...info, chunks: chunks.length, reused: chunks.length - todo.length, encodedFrames: captured };

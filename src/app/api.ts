@@ -39,6 +39,10 @@ export type Scene = {
   seconds: number | null;
   estimate: boolean;
   voice: "ok" | "missing" | "changed";
+  /** The scene's own voice and speed (voiceover.json); unset ones use the video's default. */
+  own: { voice?: string; speed?: number };
+  /** What its WAV was made with, when known. */
+  voicedWith: { voice: string; speed: number } | null;
   start: number;
   frames: number;
   wav: string | null;
@@ -112,7 +116,7 @@ export const api = {
   videos: () => call<{ videos: VideoSummary[]; voices: string[]; root: string }>("GET", "/api/videos"),
   create: (id: string, title: string, text: string, lang = "en") => call<{ id: string }>("POST", "/api/videos", { id, title, text, lang }),
   video: (id: string) => call<VideoDetail>("GET", `/api/videos/${id}`),
-  saveVoiceover: (id: string, scenes: { key: string; text: string; caption?: string }[]) => call("PUT", `/api/videos/${id}/voiceover`, { scenes }),
+  saveVoiceover: (id: string, scenes: { key: string; text: string; caption?: string; voice?: string; speed?: number }[]) => call("PUT", `/api/videos/${id}/voiceover`, { scenes }),
   setFolder: (id: string, folder: string) => call("PUT", `/api/videos/${id}/folder`, { folder }),
   /** Lists these videos (everything in one folder) in this order: src/order.json. */
   setOrder: (ids: string[]) => call("PUT", "/api/order", { ids }),

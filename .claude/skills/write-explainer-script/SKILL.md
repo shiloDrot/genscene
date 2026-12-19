@@ -33,6 +33,19 @@ animation is timed off its sentences. Read `docs/writing-scripts.md` and
 
    - Hebrew video: add `"lang": "he"`, write plain Hebrew (no niqqud needed),
      numbers as words, keys and id in English letters (`docs/hebrew.md`).
+     - Full spelling (כתיב מלא): כיתבו, רישמו, בידקו - not כתבו. Add yod/vav
+       only where the vowel really is i/u (עגלו stays עגלו).
+     - Keep established tech terms in English (cache, database, server
+       names, feed, latency, frame) and byte units (megabyte, gigabyte);
+       Hebrew where Hebrew is what people say (זמינות, צוואר בקבוק, שרת).
+     - Around English words: after ב or ה is fine; after ל the voice says
+       "el" and after ו- it breaks - rephrase ("וגם cache", "ועל cache").
+     - Prefer the form the voice can't misread: "לשנייה" (a rate) over
+       "בשנייה" (be-/ba-), "ליום" over "ביום".
+     - Words the voices misread are fixed in `scripts/lib/he-sounds.json`
+       (shared, every prefixed form listed) or in a scene `"say"`; see the
+       `make-explainer-video` skill. Don't add a `say` while writing - fix
+       what the voice actually gets wrong.
 
 3. **Write the narration.**
    - ~150 words per minute. Count as you go.

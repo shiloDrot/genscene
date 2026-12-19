@@ -113,11 +113,14 @@ video** in the dashboard). Everything else is the same as an English video:
   "איי-פי-איי"): Noa never learned to say digits or Latin letters and
   garbles them. `npm run voice` warns when a scene has any. BlueTTS reads
   "20", "API" and "iPhone" as written.
-- The voice prints the sounds (IPA) it read for each scene:
+- The voice prints how it read each scene, in Hebrew letters with niqqud
+  (they spell sounds: כ is always "ch", כּ "k"; English words as written),
+  and the same in IPA, the sounds a `say` fix is written in:
 
   ```
   hook: 7.54s
-    read as: kˈaχa ʔovˈed matmˈon. ...
+    read as: כַּכַה אוֹבֶד מַטְמוֹן. ...
+    ipa:     kˈaχa ʔovˈed matmˈon. ...
   ```
 
   If a word comes out wrong, give the scene a `"say"`: the voice reads it
@@ -129,6 +132,45 @@ video** in the dashboard). Everything else is the same as an English video:
   ```
 
   Editing `text` in the dashboard drops a `say` that no longer matches it.
+
+  A word that comes out wrong wherever it appears goes in the shared list
+  `scripts/lib/he-sounds.json` (every Hebrew video), or in one video's
+  `"sounds"` (next to `"lang"`; it wins over the shared list, `""` turns a
+  shared word off). Every scene without a `say` reads those words with those
+  sounds, and they survive text edits. Whole words only, so list each
+  prefixed form you use; a word whose reading depends on the sentence
+  (לשרת, ביום) gets a `say` instead:
+
+  ```json
+  "sounds": { "רינדור": "ʁindˈuʁ", "ורינדור": "veʁindˈuʁ", "בפריים": "befʁˈejm" }
+  ```
+
+- English words inside Hebrew (BlueTTS), as seen in practice:
+  - after ב or ה (`ב-database`, `ה-API`) they read well;
+  - after ל (`ל-API`, `לAPI`) the voice says "el": rephrase the sentence;
+  - `וב-` with a hyphen comes out as "ve-ve": write the sounds in `say`
+    (`[[vebˈa]] object storage`);
+  - a hyphenated Hebrew loanword can lose a vowel (`טרה-בייט` -> "trabyte"):
+    `say` with `[[tˈeʁa]] בייט`.
+  - `מה-` before an English word is read "ma": `[[mehˈa]] cache`;
+  - `בקשת` before an English word is read "bakeshet": `[[bakaʃˈat]] web`;
+  - hyphenated `מילי-שנייה` / `ננו-שנייה` lose or change a vowel:
+    `[[miliʃnijˈa]]`, `[[miliʃnijˈot]]`, `[[nanoʃnijˈa]]` (with a prefix,
+    `[[bemiliʃnijˈot]]`);
+  - words read as the wrong form of the same letters: `שרת` (server) as
+    "sharet", `ומספר` as "vemesaper", `עגלו` as "iglu", `הלאה` as "hal",
+    `שימו` as "simu" - check every "read as" line.
+  - Write numbers as Hebrew words when their gender matters ("חמש דקות").
+- BlueTTS splits a long scene into pieces of about 300 sounds and times each
+  piece on its own; left alone, a long piece reads much faster than a short
+  one, so the last sentence of a long scene dragged. `tts-hebrew-blue.py`
+  gives every piece one fixed pace (`PACE`, the short pieces' natural pace);
+  `--speed` still scales it.
+- If the voice warns "BlueTTS's English reader can't load", Windows Smart App
+  Control blocked BlueTTS's English reader (`polyg2p`, an unsigned DLL). The
+  voice then reads English words with Kokoro's English reader
+  (`scripts/lib/phonemize-en.mjs`); both give the same kind of IPA, so the
+  English terms sound the same.
 
 ## How the picture changes
 

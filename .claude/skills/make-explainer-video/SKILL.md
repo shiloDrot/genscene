@@ -51,10 +51,37 @@ Hebrew (`"lang": "he"`): the same command uses the Hebrew voice (Piper
 Noa); it needs `npm run setup-hebrew` once. `--voice he_blue_<name>` uses a
 BlueTTS voice instead (15 voices, reads numbers and English; set up with
 `npm run setup-hebrew -- --blue`; the video's description must say the voice
-is AI-generated). It prints the sounds (IPA) each
-scene was read as, and (Noa) warns about digits or Latin letters it can't say;
-fix a misread word with a scene `"say"` (respelled Hebrew, or `[[IPA]]`). Build Hebrew scenes right to
-left - see `docs/hebrew.md`.
+is AI-generated). Build Hebrew scenes right to left - see `docs/hebrew.md`.
+
+Checking and fixing the Hebrew reading:
+
+- The voice prints each scene's `read as:` line (Hebrew letters with niqqud:
+  כ is always "ch", כּ "k") and its `ipa:` line. Read **every** `read as`
+  line, word by word, before building on the audio: the voice guesses the
+  vowels of unpointed Hebrew and often picks the wrong word with the same
+  letters (שרת "sharet", לשנייה "la-shniya", עגלו "iglu", רינדור "rindor").
+- Niqqud in the text does nothing (BlueTTS strips it). Fix the sounds, in
+  IPA: `ʃ` sh, `χ` ch, `ʁ` r, `j` y, `ʔ` glottal stop (א/ע), `ˈ` before the
+  stressed vowel (`[[beʃnijˈa]]`). Copy the scene's `ipa:` and correct it.
+- A word that is wrong wherever it appears and has one reading in these
+  videos: add it to the shared list `scripts/lib/he-sounds.json`, which every
+  Hebrew video reads. A key matches whole words only, so add **every
+  prefixed form** the script uses, each with its own sounds: ו (ve-, or u-
+  before ב/מ/פ and before two consonants: ופריים `ufʁˈejm`), ה (ha-),
+  ב/ל/כ (be-/le-/ke-, but ba-/la-/ka- when it means "the": בַּיום),
+  ש (ʃe-), מ (me-). Then re-voice the scenes it changes in every Hebrew video.
+- A word for one video only: the video's `"sounds"` (same format; `""` turns
+  a shared word off).
+- A word whose reading depends on the sentence (לשרת "to serve" or "to the
+  server", ביום be-yom/ba-yom, ומספר "and tells" or "and a number"): a
+  scene `"say"` (the whole scene text, with `[[IPA]]` where needed), or
+  rephrase. A `say` is dropped when the scene's text is edited; the lists
+  are not.
+- English words: fine after ב and ה; after ל the voice says "el", and `ו-`
+  before English breaks - rephrase ("וגם X"). "מה-" before English is read
+  "ma": `say` with `[[mehˈa]] cache`.
+- Re-voice only what changed: `--only k1,k2`, with the video's own voice and
+  speed (they are in `public/vo/<id>/voiced.json`), then `check` again.
 
 ## 3. Build scenes
 

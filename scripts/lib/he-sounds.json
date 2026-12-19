@@ -1,0 +1,45 @@
+{
+  "_comment": "Hebrew words the voices misread, with the sounds (IPA) to read instead, for every Hebrew video (scripts/lib/spoken.mjs). Whole words only: list every prefixed form (ו ה ב ל ש מ) you use. Only words with one reading in these videos; a word whose reading depends on the sentence (לשרת, ביום, ומספר) gets a scene \"say\" instead. A video's own \"sounds\" wins; \"\" there turns a word off.",
+  "words": {
+    "רינדור": "ʁindˈuʁ",
+    "ורינדור": "veʁindˈuʁ",
+    "הרינדור": "haʁindˈuʁ",
+    "ברינדור": "beʁindˈuʁ",
+    "לרינדור": "leʁindˈuʁ",
+    "שרינדור": "ʃeʁindˈuʁ",
+
+    "פריים": "fʁˈejm",
+    "פריימים": "fʁˈejmim",
+    "הפריים": "hafʁˈejm",
+    "הפריימים": "hafʁˈejmim",
+    "בפריים": "befʁˈejm",
+    "בפריימים": "befʁˈejmim",
+    "ופריים": "ufʁˈejm",
+    "ופריימים": "ufʁˈejmim",
+    "לפריים": "lefʁˈejm",
+
+    "מקודד": "mekodˈed",
+    "מקודדת": "mekodˈedet",
+    "מקודדים": "mekodedˈim",
+    "המקודד": "hamekodˈed",
+    "ומקודדים": "umekodedˈim",
+
+    "שרת": "ʃaʁˈat",
+    "השרת": "haʃaʁˈat",
+    "ושרת": "veʃaʁˈat",
+
+    "מילי-שנייה": "miliʃnijˈa",
+    "מילי-שניות": "miliʃnijˈot",
+    "במילי-שנייה": "bemiliʃnijˈa",
+    "במילי-שניות": "bemiliʃnijˈot",
+    "ננו-שנייה": "nanoʃnijˈa",
+    "ננו-שניות": "nanoʃnijˈot",
+    "בננו-שניות": "benanoʃnijˈot",
+
+    "לשנייה": "liʃnijˈa",
+    "לעשרות": "leʔasʁˈot",
+    "עגלו": "ʔaɡlˈu",
+    "הלאה": "halʔˈa",
+    "שימו": "ʃˈimu"
+  }
+}

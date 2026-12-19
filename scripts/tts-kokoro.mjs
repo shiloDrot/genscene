@@ -6,6 +6,9 @@
 //
 //   node scripts/tts-kokoro.mjs how-a-cache-works [--voice af_heart] [--speed 1]
 //   node scripts/tts-kokoro.mjs how-a-cache-works --only hit       # or --only hit,miss
+//
+// --voice and --speed are the video's defaults. A scene can have its own
+// "voice" and/or "speed" in voiceover.json, which win over them.
 //   node scripts/tts-kokoro.mjs --samples        # one short clip per voice, to compare
 //   node scripts/tts-kokoro.mjs --samples --lang he   # the same for the Hebrew voices set up
 //
@@ -16,6 +19,8 @@ import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { ipaToHebrew } from "./lib/ipa-hebrew.mjs";
+import { spokenText } from "./lib/spoken.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
@@ -51,7 +56,7 @@ if (args.includes("--samples") && flag("lang") === "he") {
     console.error("No Hebrew voice is set up: npm run setup-hebrew (and -- --blue) - see docs/hebrew.md.");
     process.exit(1);
   }
-  for (const v of ready) for await (const r of voiceHebrew(v, [{ key: v, text, out: path.join(outDir, `${v}.wav`) }])) console.log(`out/voice-samples/he/${r.key}.wav`);
+  for (const v of ready) for await (const r of voiceHebrew(v, [{ key: v, text, out: path.join(outDir, `${v}.wav`) }], speed)) console.log(`out/voice-samples/he/${r.key}.wav`);
   process.exit(0);
 }
 
@@ -91,7 +96,7 @@ if (!hebrew) await loadKokoro();
 // 350 was still too long: a 272-char group lost the end of its last sentence
 // (seen in practice), so keep groups short.
 const MAX_CHARS = 200;
-const say = async (text) => {
+const say = async (text, voice, speed) => {
   if (text.length <= MAX_CHARS) return tts.generate(text, { voice, speed });
   const chunks = [];
   for (const s of text.match(/[^.!?]+[.!?]+["')]*\s*|[^.!?]+$/g)) {
@@ -111,31 +116,54 @@ const say = async (text) => {
 
 const durationsFile = path.join(root, "src", id, "durations.json");
 const durations = only ? JSON.parse(fs.readFileSync(durationsFile, "utf8")) : {};
-// public/vo/<id>/voiced.json records the text each WAV was made from, so the
-// dashboard can tell which scenes changed since they were voiced.
+// public/vo/<id>/voiced.json records what each WAV was made from (text, voice,
+// speed) and the video's default voice and speed, so the dashboard can tell
+// which scenes changed since they were voiced. (Older files have just the
+// text per scene; those scenes used the default.)
 const voicedFile = path.join(outDir, "voiced.json");
 const voiced = (only && fs.existsSync(voicedFile) && JSON.parse(fs.readFileSync(voicedFile, "utf8"))) || { scenes: {} };
 for (const k of only ?? []) if (!script.scenes.some((s) => s.key === k)) throw new Error(`no scene "${k}" in src/${id}/voiceover.json`);
 const todo = script.scenes.filter((s) => !only || only.includes(s.key));
+/** The voice and speed a scene is read with: its own, else the video's (--voice, --speed). */
+const settingsOf = (scene) => {
+  const v = scene.voice ?? voice;
+  const sp = scene.speed ?? speed;
+  if (typeof sp !== "number" || !(sp >= 0.5 && sp <= 2)) throw new Error(`scene "${scene.key}": speed must be between 0.5 and 2`);
+  if (hebrew && !HE_VOICES.includes(v)) throw new Error(`scene "${scene.key}": no Hebrew voice ${v} (have: ${HE_VOICES.join(", ")})`);
+  if (!hebrew && HE_VOICES.includes(v)) throw new Error(`scene "${scene.key}": ${v} is a Hebrew voice`);
+  return { voice: v, speed: sp };
+};
+for (const s of todo) settingsOf(s); // fail before voicing anything
 if (hebrew) {
-  // One Python process voices every scene (the model loads once) and prints
-  // one JSON line per scene, with the sounds (IPA) it read - to check a word
-  // and, when one is wrong, respell it in the scene's "say".
-  for await (const r of voiceHebrew(voice, todo.map((s) => ({ key: s.key, text: s.say ?? s.text, out: path.join(outDir, `${s.key}.wav`) })))) {
+  // One Python process per voice and speed voices those scenes (the model
+  // loads once) and prints one JSON line per scene, with the sounds (IPA) it
+  // read - to check a word and, when one is wrong, respell it in the scene's "say".
+  const groups = new Map();
+  for (const s of todo) {
+    const { voice: v, speed: sp } = settingsOf(s);
+    const k = `${v}|${sp}`;
+    if (!groups.has(k)) groups.set(k, { voice: v, speed: sp, scenes: [] });
+    groups.get(k).scenes.push(s);
+  }
+  for (const g of groups.values())
+  for await (const r of voiceHebrew(g.voice, g.scenes.map((s) => ({ key: s.key, text: spokenText(s, script), out: path.join(outDir, `${s.key}.wav`) })), g.speed)) {
     const scene = todo.find((s) => s.key === r.key);
     durations[r.key] = Math.round(r.seconds * 100) / 100;
-    voiced.scenes[r.key] = scene.say ?? scene.text;
+    voiced.scenes[r.key] = { text: spokenText(scene, script), voice: g.voice, speed: g.speed };
     console.log(`${r.key}: ${durations[r.key]}s`);
-    console.log(`  read as: ${r.phonemes}`);
+    console.log(`  read as: ${ipaToHebrew(r.phonemes, spokenText(scene, script))}`);
+    console.log(`  ipa:     ${r.phonemes}`);
     if (r.unread) console.log(`  WARNING: Noa can't read ${r.unread} - write numbers and English words in Hebrew letters (or use a he_blue_ voice)`);
   }
 } else {
-  for (const { key, text } of todo) {
-    const audio = await say(text);
+  for (const scene of todo) {
+    const { key, text } = scene;
+    const set = settingsOf(scene);
+    const audio = await say(text, set.voice, set.speed);
     audio.save(path.join(outDir, `${key}.wav`));
     durations[key] = Math.round((audio.audio.length / audio.sampling_rate) * 100) / 100;
-    voiced.scenes[key] = text;
-    console.log(`${key}: ${durations[key]}s`);
+    voiced.scenes[key] = { text, ...set };
+    console.log(`${key}: ${durations[key]}s${set.voice !== voice || set.speed !== speed ? ` (${set.voice}, ${set.speed}x)` : ""}`);
   }
 }
 fs.writeFileSync(durationsFile, JSON.stringify(durations, null, 2) + "\n");
@@ -148,7 +176,7 @@ console.log(`voice ${voice}, speed ${speed}: ${total.toFixed(1)}s of speech`);
  * (he_blue_<name>) on `items` ({ key, text, out }) and yields its results
  * ({ key, seconds, phonemes, unread }) as each scene is done.
  */
-async function* voiceHebrew(voice, items) {
+async function* voiceHebrew(voice, items, speed = 1) {
   const isBlue = voice.startsWith("he_blue_");
   const venv = path.join(tools, isBlue ? ".venv-blue" : ".venv-piper");
   const python = [path.join(venv, "Scripts", "python.exe"), path.join(venv, "bin", "python")].find((p) => fs.existsSync(p));
@@ -174,6 +202,8 @@ Run ${setup} once - see docs/hebrew.md.`);
   }
   const child = spawn(python, ["-I", "-X", "utf8", path.join(root, "scripts", script), ...extra, "--speed", String(speed)], {
     stdio: ["pipe", "pipe", "inherit"],
+    // tts-hebrew-blue.py may read English words with Node (scripts/lib/phonemize-en.mjs).
+    env: { ...process.env, NODE_BIN: process.execPath },
   });
   const exit = new Promise((resolve, reject) => {
     child.on("error", reject);

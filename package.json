@@ -32,6 +32,7 @@
     "react-dom": "19.1.0"
   },
   "devDependencies": {
+    "@fontsource/ibm-plex-sans-condensed": "^5.3.1",
     "@types/react": "19.1.0",
     "@types/react-dom": "^19.1.0",
     "kokoro-js": "^1.2.1",

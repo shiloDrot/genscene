@@ -127,6 +127,7 @@ if (renderId) {
     });
   }
 } else {
+  import("../app/fonts"); // the studio's own fonts - never on the render page
   loadFonts();
   createRoot(el).render(<Studio compositions={COMPOSITIONS} />);
 }

@@ -8,7 +8,8 @@
 // `&embed=1` leaves out the list of videos (the dashboard shows one video
 // inside its page); `&scene=<key>` plays and scrubs that one scene only.
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { C, fontFamily } from "../shared/theme";
+import { C } from "../shared/theme";
+import { UI } from "../app/palette";
 import { CompositionDef, CompositionView } from "./core";
 import { closedFolders, FolderNode, folderTree, saveClosedFolders } from "./folders";
 
@@ -41,6 +42,94 @@ class ErrorBoundary extends React.Component<{ resetKey: string; children: React.
   }
 }
 
+type Marker = { frame: number; label: string };
+
+/**
+ * The scrubber: the video as a track of clips, one per scene, each as wide as
+ * the scene is long. A clip's name shows only when it fits (hover for it
+ * otherwise), so a video with many short scenes stays readable. Click or drag
+ * anywhere to move the amber playhead.
+ */
+const ClipTrack: React.FC<{ comp: CompositionDef; lo: number; hi: number; frame: number; seek: (f: number) => void; current?: Marker }> = ({ comp, lo, hi, frame, seek, current }) => {
+  const ref = useRef<HTMLDivElement>(null);
+  const [px, setPx] = useState(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setPx(el.clientWidth));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const span = Math.max(1, hi - lo);
+  const markers = comp.markers ?? [];
+  const clips = markers
+    .map((m, i) => ({ m, n: i + 1, from: Math.max(lo, m.frame), to: Math.min(hi, markers[i + 1]?.frame ?? comp.durationInFrames) }))
+    .filter((c) => c.to > c.from);
+  if (!clips.length) clips.push({ m: { frame: lo, label: "" }, n: 0, from: lo, to: hi });
+  const at = (clientX: number) => {
+    const r = ref.current!.getBoundingClientRect();
+    seek(lo + ((clientX - r.left) / r.width) * span);
+  };
+  const head = ((frame - lo) / Math.max(1, span - 1)) * 100;
+  return (
+    <div
+      ref={ref}
+      role="slider"
+      tabIndex={0}
+      aria-label="Position in the video"
+      aria-valuemin={lo}
+      aria-valuemax={hi - 1}
+      aria-valuenow={frame}
+      aria-valuetext={`${fmt(frame - lo, comp.fps)}${current ? `, ${current.label}` : ""}`}
+      className="studio-track"
+      onPointerDown={(e) => {
+        e.currentTarget.setPointerCapture(e.pointerId);
+        at(e.clientX);
+      }}
+      onPointerMove={(e) => e.buttons === 1 && at(e.clientX)}
+    >
+      {clips.map((c, i) => {
+        const w = ((c.to - c.from) / span) * px;
+        const on = c.m === current;
+        return (
+          <div
+            key={c.m.frame}
+            title={c.n ? `${c.n}. ${c.m.label} - ${fmt(c.to - c.from, comp.fps)}` : undefined}
+            className={`studio-clip${on ? " on" : ""}${i % 2 ? " odd" : ""}`}
+            style={{ left: `${((c.from - lo) / span) * 100}%`, width: `${((c.to - c.from) / span) * 100}%` }}
+          >
+            {w >= 30 && c.n > 0 && (
+              <>
+                <span className="studio-clip-n">{c.n}</span>
+                {w >= 56 && <span className="studio-clip-name">{c.m.label}</span>}
+              </>
+            )}
+          </div>
+        );
+      })}
+      <div className="studio-played" style={{ width: `${head}%` }} />
+      <div className="studio-head" style={{ left: `${head}%` }} />
+    </div>
+  );
+};
+
+const STUDIO_CSS = `
+  body { margin: 0; }
+  .studio-play { width: 38px; height: 38px; border-radius: 99px; border: none; background: ${UI.accent}; color: white; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .studio-play:hover { background: ${UI.accentDeep}; }
+  .studio-play:focus-visible, .studio-track:focus-visible { outline: 2px solid ${UI.accent}; outline-offset: 2px; }
+  .studio-track { position: relative; height: 40px; border-radius: 8px; overflow: hidden; background: ${UI.night}; cursor: pointer; touch-action: none; user-select: none; }
+  .studio-clip { position: absolute; top: 0; bottom: 0; background: ${UI.nightRaised}; border-left: 1px solid ${UI.night}; display: flex; align-items: center; gap: 5px; padding: 0 7px; overflow: hidden; color: ${UI.nightMuted}; font: 500 12px/1 ${UI.display}; white-space: nowrap; }
+  .studio-clip.odd { background: #1B375A; }
+  .studio-clip:hover { background: #24466F; color: ${UI.nightInk}; }
+  .studio-clip.on { background: ${UI.accentDeep}; color: white; }
+  .studio-clip-n { font-weight: 700; opacity: .75; font-variant-numeric: tabular-nums; }
+  .studio-clip-name { overflow: hidden; text-overflow: ellipsis; }
+  .studio-played { position: absolute; left: 0; top: 0; height: 3px; background: ${UI.amber}; pointer-events: none; }
+  .studio-head { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: ${UI.amber}; box-shadow: 0 0 0 1px rgba(14,30,51,.5); pointer-events: none; }
+  .studio-head::before { content: ""; position: absolute; top: 0; left: -4px; border: 5px solid transparent; border-top-color: ${UI.amber}; }
+`;
+
 /** The studio's list of videos: folders first (click to open or close), then loose videos. */
 const VideoList: React.FC<{ node: FolderNode<CompositionDef>; current: CompositionDef; depth: number }> = ({ node, current, depth }) => {
   const [closed, setClosed] = useState(closedFolders);
@@ -62,11 +151,11 @@ const VideoList: React.FC<{ node: FolderNode<CompositionDef>; current: Compositi
             <button
               onClick={() => toggle(f.path)}
               aria-expanded={open}
-              style={{ display: "flex", width: "100%", gap: 6, alignItems: "center", padding: `7px 16px 7px ${pad}px`, border: "none", background: "transparent", cursor: "pointer", font: `600 14px ${fontFamily}`, color: C.ink, textAlign: "left" }}
+              style={{ display: "flex", width: "100%", gap: 6, alignItems: "center", padding: `7px 16px 7px ${pad}px`, border: "none", background: "transparent", cursor: "pointer", font: `600 14px ${UI.font}`, color: UI.ink, textAlign: "left" }}
             >
-              <span style={{ width: 12, color: C.muted }}>{open ? "▾" : "▸"}</span>
+              <span style={{ width: 12, color: UI.muted }}>{open ? "▾" : "▸"}</span>
               <span style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{f.name}</span>
-              <span style={{ color: C.muted, fontWeight: 400, fontSize: 13 }}>{f.count}</span>
+              <span style={{ color: UI.muted, fontWeight: 400, fontSize: 13 }}>{f.count}</span>
             </button>
             {open && <VideoList node={f} current={current} depth={depth + 1} />}
           </div>
@@ -79,16 +168,16 @@ const VideoList: React.FC<{ node: FolderNode<CompositionDef>; current: Compositi
           style={{
             display: "block",
             padding: `8px 16px 8px ${pad + (depth ? 18 : 0)}px`,
-            font: `${c.id === current.id ? 600 : 400} 15px ${fontFamily}`,
-            color: c.id === current.id ? C.accent : C.ink,
-            background: c.id === current.id ? C.accentSoft : "transparent",
+            font: `${c.id === current.id ? 600 : 400} 14px ${UI.font}`,
+            color: c.id === current.id ? UI.accent : UI.ink,
+            background: c.id === current.id ? UI.accentSoft : "transparent",
             textDecoration: "none",
             overflow: "hidden",
             textOverflow: "ellipsis",
             whiteSpace: "nowrap",
           }}
         >
-          <span style={{ float: "right", color: C.muted, fontSize: 13, marginLeft: 8 }}>{c.durationInFrames > 1 ? fmt(c.durationInFrames, c.fps) : "still"}</span>
+          <span style={{ float: "right", color: UI.muted, fontSize: 13, marginLeft: 8 }}>{c.durationInFrames > 1 ? fmt(c.durationInFrames, c.fps) : "still"}</span>
           {c.id}
         </a>
       ))}
@@ -177,18 +266,18 @@ export const Studio: React.FC<{ compositions: CompositionDef[] }> = ({ compositi
   }, [comp, frame, seek, lo, hi, one]);
 
   const current = [...(comp.markers ?? [])].reverse().find((m) => m.frame <= frame);
-  const button: React.CSSProperties = { font: `600 15px ${fontFamily}`, padding: "8px 14px", border: `1px solid ${C.line}`, borderRadius: 8, background: C.card, color: C.ink, cursor: "pointer" };
 
   return (
-    <div style={{ display: "flex", height: "100vh", fontFamily, background: C.bg, color: C.ink }}>
-      {!embed && <nav style={{ width: 230, borderRight: `1px solid ${C.line}`, padding: "16px 0", overflowY: "auto", flexShrink: 0 }}>
-        <a href={`/app#/v/${comp.id}/video`} style={{ display: "block", padding: "0 16px 14px", font: `600 14px ${fontFamily}`, color: C.accent, textDecoration: "none" }}>
+    <div style={{ display: "flex", height: "100vh", overflow: "hidden", fontFamily: UI.font, background: embed ? UI.card : UI.bg, color: UI.ink }}>
+      <style>{STUDIO_CSS}</style>
+      {!embed && <nav style={{ width: 240, background: UI.card, borderRight: `1px solid ${UI.line}`, padding: "16px 0", overflowY: "auto", flexShrink: 0 }}>
+        <a href={`/app#/v/${comp.id}/video`} style={{ display: "block", padding: "0 16px 14px", font: `600 14px ${UI.font}`, color: UI.accent, textDecoration: "none" }}>
           ← Dashboard
         </a>
-        <div style={{ font: `700 13px ${fontFamily}`, color: C.muted, padding: "0 16px 8px", letterSpacing: 1 }}>STUDIO - VIDEOS</div>
+        <div style={{ font: `700 20px ${UI.display}`, color: UI.night, padding: "0 16px 10px" }}>Studio</div>
         <VideoList node={folderTree(compositions, (c) => c.folder)} current={comp} depth={0} />
       </nav>}
-      <main style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0, padding: embed ? 8 : 16, gap: embed ? 8 : 12 }}>
+      <main style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0, padding: embed ? "2px 2px 4px" : 16, gap: 12 }}>
         <div ref={stageBox} style={{ flex: 1, position: "relative", minHeight: 0 }}>
           <div
             style={{
@@ -207,53 +296,33 @@ export const Studio: React.FC<{ compositions: CompositionDef[] }> = ({ compositi
           </div>
         </div>
         {comp.durationInFrames > 1 && (
-          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-              <button style={button} onClick={() => setPlaying((p) => !p)} aria-label={playing ? "Pause (Space)" : "Play (Space)"}>
-                {playing ? "Pause" : "Play"}
+          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
+              <button className="studio-play" onClick={() => setPlaying((p) => !p)} aria-label={playing ? "Pause (Space)" : "Play (Space)"}>
+                <svg width={14} height={14} viewBox="0 0 14 14" aria-hidden>
+                  {playing ? (
+                    <path d="M3 2h3v10H3zM8 2h3v10H8z" fill="currentColor" />
+                  ) : (
+                    <path d="M3.5 1.5 L12 7 L3.5 12.5 Z" fill="currentColor" />
+                  )}
+                </svg>
               </button>
-              <span style={{ fontVariantNumeric: "tabular-nums", fontSize: 15 }}>
-                {fmt(frame - lo, comp.fps)} / {fmt(hi - lo, comp.fps)}
-                {!embed && (
-                  <span style={{ color: C.muted }}>
-                    {"  "}frame {frame} of {comp.durationInFrames}
-                  </span>
-                )}
+              <span style={{ fontVariantNumeric: "tabular-nums", fontSize: 14, whiteSpace: "nowrap" }}>
+                {fmt(frame - lo, comp.fps)} <span style={{ color: UI.muted }}>/ {fmt(hi - lo, comp.fps)}</span>
+                {!embed && <span style={{ color: UI.muted }}>{"  "}frame {frame} of {comp.durationInFrames}</span>}
               </span>
-              {current && <span style={{ marginLeft: "auto", color: C.accent, fontWeight: 600, fontSize: 15 }}>{current.label}</span>}
+              {current && (
+                <span style={{ marginLeft: "auto", minWidth: 0, display: "flex", gap: 8, alignItems: "baseline", fontSize: 14 }}>
+                  {!one && (
+                    <span style={{ color: UI.muted, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>
+                      Scene {(comp.markers ?? []).indexOf(current) + 1} of {(comp.markers ?? []).length}
+                    </span>
+                  )}
+                  <b style={{ font: `600 15px ${UI.display}`, color: UI.accent, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{current.label}</b>
+                </span>
+              )}
             </div>
-            <input
-              type="range"
-              min={lo}
-              max={hi - 1}
-              value={frame}
-              onChange={(e) => seek(Number(e.target.value))}
-              aria-label="Position in the video"
-              style={{ width: "100%", accentColor: C.accent }}
-            />
-            {!one && <div style={{ position: "relative", height: 22 }}>
-              {(comp.markers ?? []).map((m) => (
-                <button
-                  key={m.frame}
-                  title={`${m.label} - frame ${m.frame}`}
-                  onClick={() => seek(m.frame)}
-                  style={{
-                    position: "absolute",
-                    left: `${(m.frame / comp.durationInFrames) * 100}%`,
-                    border: "none",
-                    borderLeft: `2px solid ${m === current ? C.accent : C.line}`,
-                    background: "none",
-                    padding: "0 4px",
-                    font: `400 12px ${fontFamily}`,
-                    color: m === current ? C.accent : C.muted,
-                    cursor: "pointer",
-                    whiteSpace: "nowrap",
-                  }}
-                >
-                  {m.label}
-                </button>
-              ))}
-            </div>}
+            <ClipTrack comp={comp} lo={lo} hi={hi} frame={frame} seek={seek} current={current} />
           </div>
         )}
       </main>

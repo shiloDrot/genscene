@@ -2,14 +2,11 @@
 // each in three steps - voice it, make the video (Claude Code draws the
 // pictures; a button renders), watch it. Runs on this computer only; the
 // server side is scripts/lib/dashboard.mjs.
-import "@fontsource/inter/400.css";
-import "@fontsource/inter/600.css";
-import "@fontsource/inter/700.css";
-import "@fontsource/jetbrains-mono/400.css";
+import "./fonts";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { api, fmtTime, Job, VideoSummary } from "./api";
-import { Button, CSS, doing, JobPanel, nextStep, UI } from "./ui";
+import { Button, CSS, doing, JobPanel, nextStep, StepMeter, UI } from "./ui";
 import { AppContext, Ctx, Examples, VideoPage } from "./VideoPage";
 import { closedFolders, FolderNode, folderTree, saveClosedFolders } from "../engine/folders";
 
@@ -117,15 +114,22 @@ const App: React.FC = () => {
   return (
     <AppContext.Provider value={ctx}>
       <style>{CSS}</style>
-      <header style={{ position: "sticky", top: 0, zIndex: 5, background: UI.night, color: UI.nightInk, display: "flex", alignItems: "center", gap: 16, padding: "12px 28px" }}>
-        <a href="#/" style={{ fontWeight: 700, fontSize: 17, letterSpacing: "-0.01em", color: "white", textDecoration: "none", display: "flex", alignItems: "center", gap: 10 }}>
+      <header style={{ position: "sticky", top: 0, zIndex: 5, background: UI.night, color: UI.nightInk, display: "flex", alignItems: "center", gap: 14, padding: "0 28px", height: 54 }}>
+        <a href="#/" style={{ font: `700 19px ${UI.display}`, color: "white", textDecoration: "none", display: "flex", alignItems: "center", gap: 10 }}>
           <Logo />
           GenScene
         </a>
         {page === "v" && (
-          <span style={{ color: UI.nightMuted }}>
-            / <b style={{ color: "white", fontWeight: 600 }}>{id}</b>
-          </span>
+          <>
+            <span aria-hidden style={{ color: UI.nightLine, fontSize: 20 }}>/</span>
+            <a href="#/" style={{ color: UI.nightMuted, textDecoration: "none", fontSize: 14 }}>
+              Videos
+            </a>
+            <span aria-hidden style={{ color: UI.nightLine, fontSize: 20 }}>/</span>
+            <span style={{ color: "white", fontWeight: 500, fontSize: 14, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 }}>
+              {videos?.find((v) => v.id === id)?.title ?? id}
+            </span>
+          </>
         )}
         <span style={{ marginLeft: "auto", display: "flex", gap: 14, alignItems: "center", fontSize: 14 }}>
           {!connected && <span style={{ color: UI.amber, fontWeight: 600 }}>Server stopped - run npm start</span>}
@@ -134,7 +138,7 @@ const App: React.FC = () => {
           </span>
         </span>
       </header>
-      <div role={notice?.bad ? "alert" : "status"} aria-live={notice?.bad ? "assertive" : "polite"} style={{ position: "fixed", top: 60, left: "50%", transform: "translateX(-50%)", zIndex: 20, maxWidth: "80vw" }}>
+      <div role={notice?.bad ? "alert" : "status"} aria-live={notice?.bad ? "assertive" : "polite"} style={{ position: "fixed", top: 66, left: "50%", transform: "translateX(-50%)", zIndex: 20, maxWidth: "80vw" }}>
         {notice && (
           <div style={{ background: notice.bad ? UI.badSoft : UI.goodSoft, color: notice.bad ? UI.bad : UI.good, border: `1px solid ${notice.bad ? UI.bad : UI.good}`, padding: "8px 8px 8px 16px", borderRadius: 8, fontWeight: 600, display: "flex", gap: 12, alignItems: "center" }}>
             <span>{notice.text}</span>
@@ -155,11 +159,14 @@ const Home: React.FC<{ videos: VideoSummary[] | null }> = ({ videos }) => {
   const [making, setMaking] = useState(false);
   const empty = videos?.length === 0;
   return (
-    <div style={{ padding: "24px 28px 120px", maxWidth: 1000, margin: "0 auto", display: "flex", flexDirection: "column", gap: 20 }}>
-      <div style={{ display: "flex", alignItems: "flex-end", gap: 16 }}>
-        <div style={{ flex: 1 }}>
-          <h1 style={{ margin: 0, fontSize: 28 }}>Your videos</h1>
-          <div className="muted">Each video has three steps: voice it, make the video, watch it. Everything runs on this computer.</div>
+    <div style={{ padding: "36px 28px 120px", maxWidth: 1040, margin: "0 auto", display: "flex", flexDirection: "column", gap: 22 }}>
+      <div style={{ display: "flex", alignItems: "flex-end", gap: 16, flexWrap: "wrap" }}>
+        <div style={{ flex: 1, minWidth: 260 }}>
+          <h1>Your videos</h1>
+          <div className="muted" style={{ marginTop: 6 }}>
+            {videos && videos.length > 0 ? `${videos.length} videos, ${videos.filter((v) => !nextStep(v)).length} ready to watch. ` : ""}
+            Each one goes voice, video, watch, all on this computer.
+          </div>
         </div>
         {!making && (
           <Button kind="primary" onClick={() => setMaking(true)}>
@@ -224,10 +231,10 @@ const VideoRows: React.FC<{ node: FolderNode<VideoSummary>; depth: number }> = (
             <button
               onClick={() => toggle(f.path)}
               aria-expanded={open}
-              style={{ display: "flex", width: "100%", alignItems: "center", gap: 10, padding: `10px 16px 10px ${pad}px`, border: "none", background: UI.quiet, cursor: "pointer", font: "inherit", color: UI.ink, textAlign: "left" }}
+              style={{ display: "flex", width: "100%", alignItems: "center", gap: 10, padding: `12px 16px 12px ${pad}px`, border: "none", background: depth ? UI.card : UI.quiet, cursor: "pointer", font: "inherit", color: UI.ink, textAlign: "left" }}
             >
-              <span style={{ width: 14, color: UI.muted }}>{open ? "▾" : "▸"}</span>
-              <b style={{ flex: 1 }}>{f.name}</b>
+              <span aria-hidden style={{ width: 14, color: UI.muted, display: "inline-block", transform: open ? "rotate(90deg)" : "none", transition: "transform .15s" }}>▸</span>
+              <span style={{ flex: 1, font: `600 17px ${UI.display}`, color: UI.night }}>{f.name}</span>
               <span className="muted" style={{ fontSize: 13 }}>
                 {f.count} {f.count === 1 ? "video" : "videos"}
               </span>
@@ -261,26 +268,30 @@ const VideoRows: React.FC<{ node: FolderNode<VideoSummary>; depth: number }> = (
               e.preventDefault();
               move(dragging, i);
             }}
+            className="videoitem"
             style={{ display: "flex", alignItems: "center", opacity: dragging === v.id ? 0.4 : 1, background: over === v.id && dragging !== v.id ? UI.accentSoft : undefined, borderTop: depth === 0 && i === 0 && !node.folders.length ? "none" : `1px solid ${UI.line}` }}
           >
             <a href={`#/v/${v.id}`} draggable={false} className="videorow" style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 14, padding: `10px 16px 10px ${pad + (depth ? 24 : 0)}px`, textDecoration: "none", color: UI.ink }}>
               <Thumb src={v.poster} />
               <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
-                <b style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{v.title ?? v.id}</b>
+                <span dir="auto" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontWeight: 600, fontSize: 15, textAlign: "left" }}>{v.title ?? v.id}</span>
                 {v.title && (
-                  <span className="muted" style={{ fontSize: 12 }}>
+                  <span className="muted" style={{ fontSize: 12, fontFamily: UI.mono }}>
                     {v.id}
                   </span>
                 )}
               </span>
-              <span className="muted" style={{ fontSize: 13 }}>
+              <span className="muted hide-narrow" style={{ fontSize: 13, width: 52, textAlign: "right", fontVariantNumeric: "tabular-nums" }}>
                 {v.estimated ? "~" : ""}
                 {fmtTime(v.seconds)}
               </span>
-              <span style={{ fontSize: 13, width: 280, textAlign: "right", color: job ? UI.accent : next ? UI.ink : UI.good }}>{job ? doing(job) : next ? `Next: ${next.text.toLowerCase()}` : "✓ Ready to watch"}</span>
+              <span className="hide-narrow" style={{ width: 240, display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 5 }}>
+                <StepMeter v={v} />
+                <span style={{ fontSize: 13, color: job ? UI.accent : next ? UI.muted : UI.good, fontWeight: job || !next ? 600 : 400, whiteSpace: "nowrap" }}>{job ? doing(job) : next ? `Next: ${next.text.toLowerCase()}` : "Ready to watch"}</span>
+              </span>
             </a>
             {ids.length > 1 && (
-              <span style={{ display: "flex", paddingRight: 10 }}>
+              <span className="movers" style={{ display: "flex", flexDirection: "column", paddingRight: 8 }}>
                 <button className="btn small ghost" disabled={i === 0} onClick={() => move(v.id, i - 1)} title="Move up" aria-label={`Move ${v.title ?? v.id} up`}>
                   ↑
                 </button>
@@ -298,7 +309,7 @@ const VideoRows: React.FC<{ node: FolderNode<VideoSummary>; depth: number }> = (
 
 /** A video's poster, small - or an empty frame until it's rendered. */
 const Thumb: React.FC<{ src: string | null }> = ({ src }) => (
-  <span style={{ width: 96, height: 54, borderRadius: 6, background: UI.quiet, border: `1px solid ${UI.line}`, flexShrink: 0, overflow: "hidden", display: "inline-flex", alignItems: "center", justifyContent: "center", color: UI.muted, fontSize: 11 }}>
+  <span style={{ width: 112, height: 63, borderRadius: 6, background: UI.quiet, border: `1px solid ${UI.line}`, flexShrink: 0, overflow: "hidden", display: "inline-flex", alignItems: "center", justifyContent: "center", color: UI.muted, fontSize: 11 }}>
     {src ? <img src={src} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} /> : "not rendered"}
   </span>
 );
@@ -338,15 +349,15 @@ const NewVideo: React.FC<{ taken: string[]; close?: () => void }> = ({ taken, cl
     }
   };
   return (
-    <div className="card" style={{ padding: 16, display: "flex", flexDirection: "column", gap: 10 }}>
-      <b>{close ? "New video" : "Make your first video"}</b>
+    <div className="card" style={{ padding: 20, display: "flex", flexDirection: "column", gap: 12, borderTop: `3px solid ${UI.accent}` }}>
+      <h2>{close ? "New video" : "Make your first video"}</h2>
       <label style={{ display: "flex", gap: 10, alignItems: "center" }}>
-        <span style={{ width: 60 }}>Name</span>
+        <span style={{ width: 76, fontWeight: 500 }}>Name</span>
         <input autoFocus dir="auto" value={name} onChange={(e) => setName(e.target.value)} placeholder="How DNS works" style={{ flex: 1 }} />
       </label>
       <label style={{ display: "flex", gap: 10, alignItems: "center" }}>
-        <span style={{ width: 60 }}>Folder</span>
-        <span className="muted" style={{ fontSize: 13 }}>src/</span>
+        <span style={{ width: 76, fontWeight: 500 }}>Folder</span>
+        <span className="muted" style={{ fontSize: 13 }}>videos/</span>
         <input
           value={id}
           onChange={(e) => setFolder(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-").slice(0, 61))}
@@ -356,7 +367,7 @@ const NewVideo: React.FC<{ taken: string[]; close?: () => void }> = ({ taken, cl
         />
       </label>
       <label style={{ display: "flex", gap: 10, alignItems: "center" }}>
-        <span style={{ width: 60 }}>Language</span>
+        <span style={{ width: 76, fontWeight: 500 }}>Language</span>
         <select value={lang} onChange={(e) => setLang(e.target.value)} style={{ flex: 1 }}>
           <option value="en">English</option>
           <option value="he">Hebrew - right to left, Hebrew voice (one-time setup)</option>

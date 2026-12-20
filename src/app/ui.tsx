@@ -1,64 +1,79 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Job, Stage, VideoSummary } from "./api";
 
-// The dashboard's own palette (the videos keep theme.ts / colors.ts). Two
-// working colours, after film lighting gels: daylight blue for action (buttons,
-// links, the current step, focus) and tungsten amber for attention (out of
-// date). Night blue frames the page: the header and the output log.
-export const UI = {
-  night: "#0F2A4A",
-  nightInk: "#DCE6F2",
-  nightMuted: "#8FA3BC",
-  live: "#5FD39A",
-  bg: "#F4F6F9",
-  card: "#FFFFFF",
-  ink: "#16243A",
-  muted: "#5C6B80",
-  line: "#D7DFEA",
-  quiet: "#EBEFF5",
-  accent: "#1D5FD1",
-  accentDeep: "#174BA6",
-  accentSoft: "#E4EDFB",
-  amber: "#E9A23B",
-  warn: "#8A5A0B",
-  warnSoft: "#FCEFD8",
-  good: "#1E7A4C",
-  goodSoft: "#DFF2E7",
-  bad: "#B83227",
-  badSoft: "#FBE4E1",
-  font: "Inter, system-ui, sans-serif",
-  mono: "'JetBrains Mono', ui-monospace, Consolas, monospace",
-};
+export { UI } from "./palette";
+import { UI } from "./palette";
 
 export const CSS = `
   * { box-sizing: border-box; }
-  body { margin: 0; background: ${UI.bg}; color: ${UI.ink}; font: 15px/1.55 ${UI.font}; font-feature-settings: "tnum" 1, "cv11" 1; -webkit-font-smoothing: antialiased; }
-  h1, h2, h3 { letter-spacing: -0.015em; color: ${UI.night}; }
+  body { margin: 0; background: ${UI.bg}; color: ${UI.ink}; font: 15px/1.55 ${UI.font}; font-feature-settings: "tnum" 1; -webkit-font-smoothing: antialiased; }
+  h1, h2, h3 { font-family: ${UI.display}; letter-spacing: -0.01em; color: ${UI.night}; line-height: 1.1; }
+  h1 { font-size: 34px; font-weight: 700; margin: 0; }
+  h2 { font-size: 20px; font-weight: 600; margin: 0; }
   :focus-visible { outline: 2px solid ${UI.accent}; outline-offset: 2px; }
   ::selection { background: ${UI.accentSoft}; }
   a { color: ${UI.accent}; text-underline-offset: 2px; }
   a:hover { color: ${UI.accentDeep}; }
   button { font: inherit; }
-  .btn { border: 1px solid ${UI.line}; background: ${UI.card}; color: ${UI.ink}; border-radius: 8px; padding: 6px 12px; cursor: pointer; font-weight: 600; font-size: 14px; white-space: nowrap; }
+  code { font-family: ${UI.mono}; font-size: .86em; }
+  .btn { border: 1px solid ${UI.line}; background: ${UI.card}; color: ${UI.ink}; border-radius: 8px; padding: 7px 14px; cursor: pointer; font-weight: 600; font-size: 14px; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: background .12s, border-color .12s, color .12s; }
   .btn:hover:not(:disabled) { border-color: ${UI.accent}; color: ${UI.accent}; }
-  .btn.primary { background: ${UI.accent}; border-color: ${UI.accent}; color: white; }
+  .btn.primary { background: ${UI.accent}; border-color: ${UI.accent}; color: white; padding: 9px 16px; }
   .btn.primary:hover:not(:disabled) { background: ${UI.accentDeep}; border-color: ${UI.accentDeep}; color: white; }
-  .btn.small { padding: 3px 9px; font-size: 13px; }
-  .btn.ghost { border-color: transparent; background: transparent; }
+  .btn.small { padding: 3px 9px; font-size: 13px; border-radius: 6px; }
+  .btn.ghost { border-color: transparent; background: transparent; color: ${UI.muted}; }
+  .btn.ghost:hover:not(:disabled) { background: ${UI.quiet}; border-color: transparent; color: ${UI.ink}; }
   /* Disabled: a solid quiet fill and muted text, not see-through - the label stays readable. */
   .btn:disabled, .btn.primary:disabled { background: ${UI.quiet}; border-color: ${UI.line}; color: ${UI.muted}; cursor: default; }
   .btn.ghost:disabled { background: transparent; border-color: transparent; color: ${UI.line}; }
   .linkbtn { border: none; background: none; padding: 0; color: ${UI.accent}; cursor: pointer; font-weight: 600; font-size: 14px; }
   .linkbtn:hover { color: ${UI.accentDeep}; text-decoration: underline; text-underline-offset: 2px; }
-  .card { background: ${UI.card}; border: 1px solid ${UI.line}; border-radius: 12px; box-shadow: 0 1px 2px rgba(15,42,74,.05); }
+  .card { background: ${UI.card}; border: 1px solid ${UI.line}; border-radius: 10px; }
+  .card-title { font: 600 17px/1.2 ${UI.display}; color: ${UI.night}; }
   textarea, input, select { font: inherit; border: 1px solid ${UI.line}; border-radius: 8px; padding: 7px 10px; background: white; color: ${UI.ink}; }
+  textarea { line-height: 1.6; }
   textarea:focus, input:focus, select:focus { outline: 3px solid ${UI.accentSoft}; outline-offset: 0; border-color: ${UI.accent}; }
+  input[type=range] { padding: 0; border: none; }
+  input[type=checkbox] { accent-color: ${UI.accent}; }
+  details > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px; }
+  details > summary::-webkit-details-marker { display: none; }
+  details > summary::before { content: ""; width: 7px; height: 7px; border-right: 2px solid ${UI.muted}; border-bottom: 2px solid ${UI.muted}; transform: rotate(-45deg); transition: transform .15s; flex-shrink: 0; }
+  details[open] > summary::before { transform: rotate(45deg); }
   pre { font: 13px/1.5 ${UI.mono}; margin: 0; white-space: pre-wrap; word-break: break-word; }
   .muted { color: ${UI.muted}; }
-  .videorow:hover { background: ${UI.accentSoft}; }
   .rowbtn { border: none; background: transparent; text-align: left; color: inherit; cursor: pointer; }
+  /* Home: a video row. Its move arrows show on hover or keyboard focus. */
+  .videorow { transition: background .12s; }
+  .videorow:hover { background: ${UI.accentSoft}; }
+  .videoitem .movers { opacity: 0; transition: opacity .12s; }
+  .videoitem:hover .movers, .videoitem:focus-within .movers { opacity: 1; }
+  /* The three steps, joined like clips on a track. */
+  .stepper { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; background: ${UI.card}; border: 1px solid ${UI.line}; border-radius: 12px; padding: 5px; }
+  .step { position: relative; text-align: left; border: none; background: transparent; border-radius: 8px; padding: 10px 14px 10px 16px; cursor: pointer; color: ${UI.ink}; display: flex; gap: 12px; align-items: center; min-width: 0; }
+  .step:hover { background: ${UI.quiet}; }
+  .step[aria-selected=true] { background: ${UI.night}; color: ${UI.nightInk}; }
+  .step + .step::before { content: ""; position: absolute; left: -1px; top: 14px; bottom: 14px; border-left: 1px solid ${UI.line}; }
+  .step[aria-selected=true]::before, .step[aria-selected=true] + .step::before { display: none; }
+  .step-n { font: 700 28px/1 ${UI.display}; color: ${UI.line}; width: 22px; text-align: center; font-variant-numeric: tabular-nums; }
+  .step[aria-selected=true] .step-n { color: ${UI.amber}; }
+  .step-title { font: 600 18px/1.15 ${UI.display}; display: flex; align-items: center; gap: 8px; }
+  .step-detail { font-size: 13px; color: ${UI.muted}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .step[aria-selected=true] .step-detail { color: ${UI.nightMuted}; }
+  /* Voice step: a scene card, its number in a gutter. */
+  .scene { display: grid; grid-template-columns: 44px minmax(0, 1fr); }
+  .scene-n { font: 700 22px/1 ${UI.display}; color: ${UI.muted}; text-align: center; padding-top: 14px; border-right: 1px solid ${UI.quiet}; font-variant-numeric: tabular-nums; }
+  .scene.dirty .scene-n { color: ${UI.warn}; background: ${UI.warnSoft}; border-top-left-radius: 9px; border-bottom-left-radius: 9px; }
+  .scene-body { padding: 10px 12px 10px 14px; min-width: 0; }
+  .scene-tools .btn.ghost { color: ${UI.muted}; }
   @keyframes spin { to { transform: rotate(360deg); } }
-  @media (prefers-reduced-motion: reduce) { * { animation-duration: 2s !important; } }
+  @media (prefers-reduced-motion: reduce) { * { animation-duration: 2s !important; transition: none !important; } }
+  @media (max-width: 900px) {
+    .stepper { grid-template-columns: 1fr; }
+    .step + .step::before { display: none; }
+    .two-col { grid-template-columns: minmax(0, 1fr) !important; }
+    .two-col > .side { position: static !important; }
+    .hide-narrow { display: none !important; }
+  }
 `;
 
 export const Button: React.FC<{
@@ -92,7 +107,7 @@ export const STEPS: { name: StepName; n: number; title: string }[] = [
 
 export const Badge: React.FC<{ stage: Stage; children: React.ReactNode }> = ({ stage, children }) => {
   const [fg, bg] = STAGE_COLOR[stage];
-  return <span style={{ color: fg, background: bg, borderRadius: 99, padding: "1px 9px", fontSize: 12, fontWeight: 600, whiteSpace: "nowrap" }}>{children}</span>;
+  return <span style={{ color: fg, background: bg, borderRadius: 5, padding: "1px 7px", fontSize: 12, fontWeight: 600, whiteSpace: "nowrap" }}>{children}</span>;
 };
 
 const MARK_WORD: Record<Stage, string> = { ok: "done", stale: "out of date", failed: "failed", todo: "not done yet", none: "not needed" };
@@ -282,5 +297,18 @@ export const Prompt: React.FC<{ text: string }> = ({ text }) => {
         {copied ? "Copied" : "Copy"}
       </Button>
     </div>
+  );
+};
+
+/** A video's three steps as three short bars: filled when done, amber when out of date, red when failed. */
+export const StepMeter: React.FC<{ v: VideoSummary }> = ({ v }) => {
+  const states = stepStates(v);
+  const fill: Record<Stage, string> = { ok: UI.good, stale: UI.amber, failed: UI.bad, todo: UI.quiet, none: UI.quiet };
+  return (
+    <span role="img" aria-label={STEPS.map((s) => `${s.title}: ${MARK_WORD[states[s.name]]}`).join(", ")} style={{ display: "inline-flex", gap: 3 }}>
+      {STEPS.map((s) => (
+        <span key={s.name} title={`${s.title}: ${MARK_WORD[states[s.name]]}`} style={{ width: 18, height: 6, borderRadius: 2, background: fill[states[s.name]], boxShadow: states[s.name] === "todo" ? `inset 0 0 0 1px ${UI.line}` : "none" }} />
+      ))}
+    </span>
   );
 };

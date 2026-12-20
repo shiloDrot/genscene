@@ -140,17 +140,21 @@ export const VideoPage: React.FC<{ id: string; tab: string }> = ({ id, tab: tabP
   if (!v) return <div style={{ padding: 32 }} className="muted">Loading...</div>;
 
   return (
-    <div style={{ padding: "20px 28px 120px", maxWidth: 1400, margin: "0 auto" }}>
-      <div style={{ display: "flex", alignItems: "baseline", gap: 14, flexWrap: "wrap" }}>
-        <h1 style={{ margin: 0, fontSize: 26 }}>{v.title ?? id}</h1>
-        <span className="muted">
-          {v.title && <>{id} - </>}
-          {v.estimated ? "about " : ""}
-          {Math.floor(v.seconds / 60)}:{String(Math.round(v.seconds % 60)).padStart(2, "0")} - {v.scenes.length} scenes
-        </span>
-        <FolderField v={v} />
-        <button className="linkbtn" style={{ marginLeft: "auto" }} onClick={() => setTab(tab === "stats" ? "voice" : "stats")} title="Tokens and price of the Claude Code requests that made this video">
-          {tab === "stats" ? "← Back to the steps" : "Stats: tokens and price"}
+    <div style={{ padding: "28px 28px 120px", maxWidth: 1400, margin: "0 auto" }}>
+      <div style={{ display: "flex", alignItems: "flex-end", gap: 20, flexWrap: "wrap" }}>
+        <div style={{ flex: 1, minWidth: 280, display: "flex", flexDirection: "column", gap: 8 }}>
+          <h1 dir="auto">{v.title ?? id}</h1>
+          <div className="muted" style={{ display: "flex", gap: 16, alignItems: "center", flexWrap: "wrap", fontSize: 14 }}>
+            {v.title && <code>{id}</code>}
+            <span style={{ fontVariantNumeric: "tabular-nums" }}>
+              {v.estimated ? "about " : ""}
+              {Math.floor(v.seconds / 60)}:{String(Math.round(v.seconds % 60)).padStart(2, "0")} long, {v.scenes.length} scenes
+            </span>
+            <FolderField v={v} />
+          </div>
+        </div>
+        <button className="btn ghost" onClick={() => setTab(tab === "stats" ? "voice" : "stats")} title="Tokens and price of the Claude Code requests that made this video">
+          {tab === "stats" ? "Back to the steps" : "Tokens and price"}
         </button>
       </div>
       <StepTabs v={v} tab={tab} setTab={setTab} unsaved={drafts.dirty} />
@@ -188,40 +192,38 @@ const StepTabs: React.FC<{ v: VideoDetail; tab: Tab; setTab: (t: Tab) => void; u
     refs.current[j]?.focus();
   };
   return (
-    <div role="tablist" aria-label="Steps" style={{ display: "flex", gap: 10, marginTop: 16 }}>
+    <div role="tablist" aria-label="Steps" className="stepper" style={{ marginTop: 22 }}>
       {STEPS.map((s, i) => {
         const on = s.name === tab;
         const running = job && STEP_OF_CMD[job.cmd] === s.name;
         const note = s.name === "voice" && unsaved;
         return (
-          <React.Fragment key={s.name}>
-            {i > 0 && (
-              <div style={{ display: "flex", alignItems: "center", color: UI.muted, fontSize: 22 }} aria-hidden>
-                →
-              </div>
-            )}
-            <button
-              ref={(el) => {
-                refs.current[i] = el;
-              }}
-              role="tab"
-              id={`tab-${s.name}`}
-              aria-selected={on}
-              tabIndex={on || (tab === "stats" && i === 0) ? 0 : -1}
-              onKeyDown={(e) => onKey(e, i)}
-              className="card"
-              onClick={() => setTab(s.name)}
-              style={{ flex: 1, textAlign: "left", padding: "10px 14px", cursor: "pointer", borderColor: on ? UI.accent : UI.line, background: on ? UI.accentSoft : UI.card, boxShadow: on ? `inset 0 -3px 0 ${UI.accent}` : "none", color: UI.ink }}
-            >
-              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                {running ? <Spinner /> : <Mark stage={states[s.name]} size={18} />}
-                <span style={{ fontWeight: 700, fontSize: 16, color: on ? UI.accent : UI.ink }}>
-                  {s.n}. {s.title}
-                </span>
-              </div>
-              <div style={{ fontSize: 13, marginTop: 2, color: note ? UI.warn : UI.muted, fontWeight: note ? 600 : 400 }}>{running ? doing(job) : note ? "unsaved changes" : stepDetail(v, s.name)}</div>
-            </button>
-          </React.Fragment>
+          <button
+            key={s.name}
+            ref={(el) => {
+              refs.current[i] = el;
+            }}
+            role="tab"
+            id={`tab-${s.name}`}
+            aria-selected={on}
+            tabIndex={on || (tab === "stats" && i === 0) ? 0 : -1}
+            onKeyDown={(e) => onKey(e, i)}
+            className="step"
+            onClick={() => setTab(s.name)}
+          >
+            <span className="step-n" aria-hidden>
+              {s.n}
+            </span>
+            <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3 }}>
+              <span className="step-title">
+                {s.title}
+                {running ? <Spinner size={14} /> : <Mark stage={states[s.name]} size={15} />}
+              </span>
+              <span className="step-detail" style={note ? { color: on ? UI.amber : UI.warn, fontWeight: 600 } : undefined}>
+                {running ? doing(job) : note ? "unsaved changes" : stepDetail(v, s.name)}
+              </span>
+            </span>
+          </button>
         );
       })}
     </div>
@@ -230,8 +232,8 @@ const StepTabs: React.FC<{ v: VideoDetail; tab: Tab; setTab: (t: Tab) => void; u
 
 /** Ready-made requests to copy into Claude Code, each with a line saying what it's for. */
 export const Examples: React.FC<{ title: string; items: { what: string; text: string }[] }> = ({ title, items }) => (
-  <div className="card" style={{ padding: 14, display: "flex", flexDirection: "column", gap: 10 }}>
-    <b>{title}</b>
+  <div className="card" style={{ padding: 16, display: "flex", flexDirection: "column", gap: 10 }}>
+    <h2 style={{ fontSize: 17 }}>{title}</h2>
     {items.map((x) => (
       <div key={x.text} style={{ display: "flex", flexDirection: "column", gap: 4 }}>
         <span className="muted" style={{ fontSize: 13 }}>
@@ -359,7 +361,7 @@ const ScriptTab: React.FC<{
   const removed = saved.filter((s) => !drafts.some((d) => d.uid === s.uid)).map((s) => s.key);
 
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 280px", gap: 20 }}>
+    <div className="two-col" style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 300px", gap: 24 }}>
       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         {drafts.map((d, i) => {
           const was = savedKeyOf(d);
@@ -378,11 +380,12 @@ const ScriptTab: React.FC<{
           const isRenaming = renaming?.uid === d.uid;
           const renamedBuilt = s?.built && s.key !== d.key;
           return (
-            <div key={d.uid} className="card" style={{ padding: 12 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6, flexWrap: "wrap" }}>
-                <span className="muted" style={{ fontSize: 13, width: 22 }}>
-                  {i + 1}
-                </span>
+            <div key={d.uid} className={`card scene${status === "edited" || status === "new" ? " dirty" : ""}`}>
+              <div className="scene-n" aria-hidden>
+                {i + 1}
+              </div>
+              <div className="scene-body">
+              <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8, flexWrap: "wrap" }}>
                 {isRenaming ? (
                   <>
                     <input
@@ -405,7 +408,7 @@ const ScriptTab: React.FC<{
                   </>
                 ) : (
                   <>
-                    <code style={{ fontFamily: UI.mono, fontSize: 13, fontWeight: 600 }} title="The scene's key - the scene code finds this scene's picture by it">
+                    <code style={{ fontSize: 13, fontWeight: 600, color: UI.night, background: UI.quiet, borderRadius: 5, padding: "2px 7px" }} title="The scene's key - the scene code finds this scene's picture by it">
                       {d.key}
                     </code>
                     <Button small kind="ghost" label={`Rename the key ${d.key}`} onClick={() => setRenaming({ uid: d.uid, original: d.key })}>
@@ -441,10 +444,10 @@ const ScriptTab: React.FC<{
                     Renamed from <code>{s!.key}</code>. The scene code finds this scene's picture by its key, so once saved it shows only its words until the code uses <code>{d.key || "…"}</code>. To
                     keep the picture, ask Claude Code:
                   </span>
-                  <Prompt text={`In ${v.component ?? `src/${v.id}/`}, rename the scene key "${s!.key}" to "${d.key}".`} />
+                  <Prompt text={`In ${v.component ?? `videos/${v.id}/`}, rename the scene key "${s!.key}" to "${d.key}".`} />
                 </div>
               )}
-              <textarea dir="auto" aria-label={`Scene ${i + 1} narration`} value={d.text} onChange={(e) => update(i, { text: e.target.value })} rows={Math.max(2, Math.ceil(d.text.length / 110))} style={{ width: "100%", resize: "vertical", fontSize: 16 }} />
+              <textarea dir="auto" aria-label={`Scene ${i + 1} narration`} value={d.text} onChange={(e) => update(i, { text: e.target.value })} rows={Math.max(2, Math.ceil(d.text.length / 100))} style={{ width: "100%", resize: "vertical", fontSize: 16, background: UI.bg, borderColor: "transparent" }} />
               {d.caption !== undefined ? (
                 <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 6 }}>
                   <label htmlFor={`cap-${d.uid}`} className="muted" style={{ fontSize: 13, width: 70 }}>
@@ -507,7 +510,7 @@ const ScriptTab: React.FC<{
                   </Button>
                 </div>
               )}
-              <div style={{ display: "flex", gap: 6, marginTop: 6 }}>
+              <div className="scene-tools" style={{ display: "flex", gap: 2, marginTop: 6, marginLeft: -9, flexWrap: "wrap" }}>
                 {!showOwn && (
                   <Button small kind="ghost" onClick={() => toggleOwn(true)} title="Read this scene with another voice or speed than the rest of the video">
                     + own voice or speed
@@ -535,6 +538,7 @@ const ScriptTab: React.FC<{
                   </Button>
                 )}
               </div>
+              </div>
             </div>
           );
         })}
@@ -546,7 +550,7 @@ const ScriptTab: React.FC<{
         )}
       </div>
 
-      <div style={{ display: "flex", flexDirection: "column", gap: 12, position: "sticky", top: 70, alignSelf: "start" }}>
+      <div className="side" style={{ display: "flex", flexDirection: "column", gap: 12, position: "sticky", top: 74, alignSelf: "start" }}>
         <div className="card" style={{ padding: 14, display: "flex", flexDirection: "column", gap: 10 }}>
           <Button kind="primary" disabled={voicing || (dirty && !!problem) || (!dirty && !unvoiced && !voiceSettingsChanged)} onClick={saveAndVoice}>
             {voicing ? "Voicing..." : dirty ? "Save & voice" : unvoiced || voiceSettingsChanged ? "Voice the changes" : "Saved and voiced"}
@@ -564,7 +568,7 @@ const ScriptTab: React.FC<{
           </span>
         </div>
         <details className="card" style={{ padding: 14 }} open={voiceOpen} onToggle={(e) => setVoiceOpen(e.currentTarget.open)}>
-          <summary style={{ cursor: "pointer", fontWeight: 600 }}>
+          <summary style={{ fontWeight: 600 }}>
             Default voice: {voiceLabel(voice)}
             {speed !== 1 ? `, ${speed}x` : ""}
           </summary>
@@ -670,10 +674,10 @@ const ScriptTab: React.FC<{
           ]}
         />
         <details className="card" style={{ padding: 14, fontSize: 14 }}>
-          <summary style={{ cursor: "pointer", fontWeight: 600 }}>Or change it yourself</summary>
+          <summary style={{ fontWeight: 600 }}>Or change it yourself</summary>
           <ol style={{ paddingLeft: 20, margin: "8px 0 0", lineHeight: 1.5 }}>
             <li>
-              Edit the cards on this page, or open <code>src/{v.id}/voiceover.json</code> in your code editor: each scene is a <code>key</code> and its{" "}
+              Edit the cards on this page, or open <code>videos/{v.id}/voiceover.json</code> in your code editor: each scene is a <code>key</code> and its{" "}
               <code>text</code>.
             </li>
             <li>
@@ -681,12 +685,12 @@ const ScriptTab: React.FC<{
             </li>
             <li>
               Changed a sentence an animation starts on? The picture uses <code>phraseAt(text, "...")</code> with words from the narration - update those words in{" "}
-              <code>{v.component ?? `src/${v.id}/`}</code> too (step 2).
+              <code>{v.component ?? `videos/${v.id}/`}</code> too (step 2).
             </li>
           </ol>
         </details>
         <details className="card" style={{ padding: 14, fontSize: 14 }}>
-          <summary style={{ cursor: "pointer", fontWeight: 600 }}>Writing tips</summary>
+          <summary style={{ fontWeight: 600 }}>Writing tips</summary>
           <ul style={{ paddingLeft: 18, margin: "8px 0 0" }}>
             <li>One idea per scene, one to three short sentences.</li>
             <li>Calm and plain: say what the viewer sees.</li>
@@ -745,7 +749,7 @@ const VideoTab: React.FC<{ v: VideoDetail }> = ({ v }) => {
   const previewCard = (
     <div ref={previewRef} className="card" style={{ padding: 14, display: "flex", flexDirection: "column", gap: 10, scrollMarginTop: 80 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-        <b>Preview</b>
+        <h2 style={{ fontSize: 17 }}>Preview</h2>
         <select aria-label="What to preview" value={scene ?? ""} onChange={(e) => setScene(e.target.value || null)}>
           <option value="">Whole video</option>
           {v.scenes.map((s, i) => (
@@ -762,7 +766,7 @@ const VideoTab: React.FC<{ v: VideoDetail }> = ({ v }) => {
         </a>
       </div>
       {v.registered ? (
-        <iframe key={studio} title={`Preview of ${v.title ?? v.id}`} src={`${studio}&embed=1`} style={{ width: "100%", aspectRatio: "16 / 11", border: 0, borderRadius: 8, background: UI.bg, display: "block" }} />
+        <iframe key={studio} title={`Preview of ${v.title ?? v.id}`} src={`${studio}&embed=1`} style={{ width: "100%", aspectRatio: "16 / 10.4", border: 0, borderRadius: 8, background: UI.card, display: "block" }} />
       ) : (
         <div className="muted" style={{ fontSize: 14 }}>
           {cantRender}
@@ -775,7 +779,7 @@ const VideoTab: React.FC<{ v: VideoDetail }> = ({ v }) => {
   );
 
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 340px", gap: 20, alignItems: "start" }}>
+    <div className="two-col" style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 320px", gap: 24, alignItems: "start" }}>
       <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
         {/* No pictures yet: asking Claude Code is the next thing to do, so it comes first. */}
         {drafts.length === v.scenes.length ? (
@@ -789,12 +793,13 @@ const VideoTab: React.FC<{ v: VideoDetail }> = ({ v }) => {
             {examples}
           </>
         )}
-        <div className="card" style={{ padding: 14 }}>
-          <b>Scenes</b>
-          <span className="muted" style={{ fontSize: 13 }}>
-            {" "}
-            - a scene without a picture shows its words
-          </span>
+        <div className="card" style={{ padding: 16 }}>
+          <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
+            <h2 style={{ fontSize: 17 }}>Scenes</h2>
+            <span className="muted" style={{ fontSize: 13 }}>
+              {v.scenes.filter((s) => s.built).length} of {v.scenes.length} have a picture. The rest show their words.
+            </span>
+          </div>
           <ul style={{ display: "flex", flexDirection: "column", margin: "8px 0 0", padding: 0, listStyle: "none" }}>
             {v.scenes.map((s, i) => (
               <li key={s.key} style={{ display: "flex", gap: 10, alignItems: "center", padding: "6px 0", borderTop: i ? `1px solid ${UI.line}` : "none", fontSize: 14 }}>
@@ -818,8 +823,8 @@ const VideoTab: React.FC<{ v: VideoDetail }> = ({ v }) => {
         <ChangeItYourself v={v} k={k} />
       </div>
 
-      <div className="card" style={{ padding: 14, display: "flex", flexDirection: "column", gap: 10, position: "sticky", top: 70 }}>
-        <b>Render</b>
+      <div className="card side" style={{ padding: 16, display: "flex", flexDirection: "column", gap: 12, position: "sticky", top: 74 }}>
+        <h2>Render</h2>
         <Button kind="primary" disabled={!!job || !!cantRender} onClick={() => ctx.run("make", v.id)}>
           {job ? doing(job) : r ? "Render again" : "Render the video"}
         </Button>
@@ -903,11 +908,11 @@ const VideoTab: React.FC<{ v: VideoDetail }> = ({ v }) => {
 
 /** How to change the pictures by hand, without Claude Code. Folded away: most people ask Claude Code. */
 const ChangeItYourself: React.FC<{ v: VideoDetail; k: string }> = ({ v, k }) => {
-  const file = v.component ?? `src/${v.id}/<Name>.tsx`;
+  const file = v.component ?? `videos/${v.id}/<Name>.tsx`;
   const li: React.CSSProperties = { marginBottom: 6 };
   return (
     <details className="card" style={{ padding: 14 }}>
-      <summary style={{ cursor: "pointer", fontWeight: 700 }}>Or change it yourself</summary>
+      <summary style={{ fontWeight: 600 }}>Or change it yourself</summary>
       <ol style={{ margin: "10px 0 0", paddingLeft: 22, fontSize: 14, lineHeight: 1.5 }}>
         <li style={li}>
           Open <code>{file}</code> in your code editor. Each scene is a small React component, listed by its key (like <code>{k}</code>) in{" "}

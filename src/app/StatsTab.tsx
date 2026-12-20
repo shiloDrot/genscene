@@ -22,7 +22,7 @@ const modelName = (m: string) => m.replace(/^claude-/, "").replace(/-(\d+)-(\d+)
 const Tile: React.FC<{ label: string; value: string; sub?: string; tone?: string }> = ({ label, value, sub, tone }) => (
   <div className="card" style={{ padding: "12px 16px", minWidth: 150, flex: 1 }}>
     <div className="muted" style={{ fontSize: 13 }}>{label}</div>
-    <div style={{ fontSize: 24, fontWeight: 700, color: tone ?? UI.night }}>{value}</div>
+    <div style={{ font: `700 28px/1.15 ${UI.display}`, color: tone ?? UI.night, fontVariantNumeric: "tabular-nums" }}>{value}</div>
     {sub && <div className="muted" style={{ fontSize: 13 }}>{sub}</div>}
   </div>
 );

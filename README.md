@@ -82,8 +82,15 @@ New here? Follow [the complete guide](docs/guide.md) - it starts with the simple
 Each video has three steps: **Voice** (edit the narration; **Save & voice**
 voices what changed), **Video** (example requests to copy into Claude Code for
 the pictures, a live preview, and one Render button) and **Watch** (watch and
-download the MP4), plus **Stats** (the tokens and API price of each Claude Code request that worked on the video, and the total). It only accepts connections from this machine;
+download the MP4), plus **Tokens and price** (the tokens and API price of each Claude Code request that worked on the video, and the total). It only accepts connections from this machine;
 each developer runs their own.
+
+![Step 2 of a video in the dashboard: a live preview, the scenes as clips on a track, and the Render button](docs/images/dashboard-video.jpg)
+
+| | |
+|---|---|
+| ![The dashboard's list of videos](docs/images/dashboard-home.jpg) | ![Step 1, Voice: one card per scene](docs/images/dashboard-voice.jpg) |
+| Your videos, each with its three steps | Voice: edit a scene's words, then **Save & voice** |
 
 ```bash
 npm install
@@ -145,7 +152,7 @@ Good to know:
 - **Your videos stay yours.** They live in `videos/<id>/` (gitignored):
   code, narration, screenshots and the Markdown script. The examples are in
   `src/`.
-- **See what it cost.** The dashboard's **Stats** tab (or `npm run work`)
+- **See what it cost.** A video's **Tokens and price** page in the dashboard (or `npm run work`)
   shows the tokens and API price of each Claude Code request that worked on
   a video.
 - The skills follow the docs below, so anything Claude does you can also do
@@ -167,7 +174,7 @@ Good to know:
 | `npm run check -- <id> [--describe] [--scene <key>] [--every N]` | Layout check as text: text off-stage, overlapping labels, callouts covering their target, text too small; `--describe` lists what's on screen at each sentence |
 | `npm run still -- <id> <out.png> [--frame N] [--scale 0.5]` | One frame as an image |
 | `npm run shots -- <id>` | Stills at chosen spoken moments (`videos/<id>/shots.json`), for written docs |
-| `npm run work [-- <id>] [--since 2026-11-01] [--md out/work-report.md] [--json]` | Time, tokens and API-equivalent price of the Claude Code work in this repo, per request and per video - at Claude's API price and, for comparison, GPT-6.2 Astra's (also on each video's **Stats** tab in the dashboard) |
+| `npm run work [-- <id>] [--since 2026-11-01] [--md out/work-report.md] [--json]` | Time, tokens and API-equivalent price of the Claude Code work in this repo, per request and per video - at Claude's API price and, for comparison, GPT-6.2 Astra's (also on each video's **Tokens and price** page in the dashboard) |
 | `npm run typecheck` | Catch typos and missing scenes |
 
 ## How it fits together

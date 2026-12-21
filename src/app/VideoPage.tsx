@@ -2,6 +2,7 @@ import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { ago, api, Job, VideoDetail } from "./api";
 import { folderPaths } from "../engine/folders";
 import { StatsTab } from "./StatsTab";
+import { ReadingLine, SayInput, SoundsCard, WordFix } from "./HebrewFix";
 import { Badge, Button, DOING, doing, Mark, Progress, Prompt, Spinner, StepName, STEPS, stepDetail, stepStates, tail, UI, voiceLabel } from "./ui";
 
 export type Ctx = {
@@ -34,10 +35,13 @@ const MAKE_CMDS = ["voice", "capture", "check", "publish"];
  * it moves or its key is renamed: `k:<key>` for a scene as saved, random for
  * a new one. Never sent to the server.
  */
-/** A scene card: `voice` / `speed` are the scene's own (unset: the video's default). */
-type Draft = { uid: string; key: string; text: string; caption?: string; voice?: string; speed?: number };
+/**
+ * A scene card: `voice` / `speed` are the scene's own (unset: the video's
+ * default). `say` (Hebrew): what the voice reads instead of the text.
+ */
+type Draft = { uid: string; key: string; text: string; caption?: string; say?: string; voice?: string; speed?: number };
 const fromVideo = (v: VideoDetail): Draft[] =>
-  v.scenes.map((s) => ({ uid: `k:${s.key}`, key: s.key, text: s.text, ...(s.caption ? { caption: s.caption } : {}), ...s.own }));
+  v.scenes.map((s) => ({ uid: `k:${s.key}`, key: s.key, text: s.text, ...(s.caption ? { caption: s.caption } : {}), ...(s.say ? { say: s.say } : {}), ...s.own }));
 const strip = (d: Draft[]) => d.map(({ uid: _uid, ...rest }) => rest);
 const same = (a: Draft[], b: Draft[]) => JSON.stringify(strip(a)) === JSON.stringify(strip(b));
 /** The key a card had when it was last saved, if it was. */
@@ -168,6 +172,7 @@ export const VideoPage: React.FC<{ id: string; tab: string }> = ({ id, tab: tabP
               setV(fresh);
               drafts.discard();
             }}
+            onFresh={setV}
           />
         )}
         {tab === "video" && <VideoTab v={v} />}
@@ -263,7 +268,9 @@ const ScriptTab: React.FC<{
   change: (f: (d: Draft[]) => Draft[]) => void;
   discard: () => void;
   onSaved: (fresh: VideoDetail) => void;
-}> = ({ v, saved, drafts, dirty, change, discard, onSaved }) => {
+  /** New data from the server that leaves the unsaved edits alone (the Hebrew word list). */
+  onFresh: (fresh: VideoDetail) => void;
+}> = ({ v, saved, drafts, dirty, change, discard, onSaved, onFresh }) => {
   const ctx = useContext(AppContext);
   const hebrew = v.lang === "he";
   const voices = v.voices ?? ctx.voices;
@@ -271,6 +278,19 @@ const ScriptTab: React.FC<{
   const [speed, setSpeed] = useState(v.voice?.speed ?? 1);
   const [samples, setSamples] = useState<{ voice: string; url: string }[] | null>(null);
   const [renaming, setRenaming] = useState<{ uid: string; original: string } | null>(null);
+  // Hebrew: the word of a scene's reading being fixed.
+  const [fixing, setFixing] = useState<{ uid: string; i: number } | null>(null);
+  /** Hebrew: a word read with these sounds wherever it appears ("sounds" in voiceover.json). */
+  const fixEverywhere = async (word: string, ipa: string) => {
+    try {
+      await api.setSounds(v.id, { ...(v.sounds ?? {}), [word]: ipa });
+      onFresh(await api.video(v.id));
+      setFixing(null);
+      ctx.notify(`"${word}" is fixed in every scene - voice the changes to hear it.`);
+    } catch (e) {
+      ctx.notify((e as Error).message, true);
+    }
+  };
   const player = useRef<HTMLAudioElement | null>(null);
   const version = ctx.version(v.id);
 
@@ -366,7 +386,11 @@ const ScriptTab: React.FC<{
         {drafts.map((d, i) => {
           const was = savedKeyOf(d);
           const s = was ? v.scenes.find((x) => x.key === was) : undefined;
-          const edited = s ? s.text !== d.text || s.key !== d.key || (s.caption ?? undefined) !== d.caption || s.own.voice !== d.voice || s.own.speed !== d.speed : true;
+          const edited = s
+            ? s.text !== d.text || s.key !== d.key || (s.caption ?? undefined) !== d.caption || (s.say ?? undefined) !== d.say || s.own.voice !== d.voice || s.own.speed !== d.speed
+            : true;
+          // A "say" left as it was while the text changed is dropped on save: it no longer matches.
+          const sayDropped = !!s?.say && d.say === s.say && d.text !== s.text;
           const status = !s ? "new" : edited ? "edited" : s.voice === "ok" && usesChangedDefault(s) ? "default" : s.voice;
           const hasOwn = d.voice !== undefined || d.speed !== undefined;
           const showOwn = hasOwn || ownOpen.has(d.uid);
@@ -459,6 +483,46 @@ const ScriptTab: React.FC<{
                   </Button>
                 </div>
               ) : null}
+              {hebrew && d.say !== undefined && (
+                <div style={{ marginTop: 6 }}>
+                  <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                    <label htmlFor={`say-${d.uid}`} className="muted" style={{ fontSize: 13, width: 70 }} title="The voice reads this instead of the text; captions and timing still use the text">
+                      Voice reads
+                    </label>
+                    <SayInput id={`say-${d.uid}`} say={d.say} onChange={(say) => update(i, { say })} />
+                    <Button small kind="ghost" onClick={() => update(i, { say: undefined })} title="Read the text again">
+                      Remove
+                    </Button>
+                  </div>
+                  {sayDropped && (
+                    <div style={{ fontSize: 13, color: UI.warn, marginTop: 4, marginLeft: 78 }}>
+                      You changed the text, so this respelling is dropped when you save. Edit it to match and it stays.
+                    </div>
+                  )}
+                </div>
+              )}
+              {hebrew && s?.reading && s.reading.words.length > 0 && (
+                <ReadingLine
+                  reading={s.reading}
+                  stale={s.voice !== "ok" || edited}
+                  picked={fixing?.uid === d.uid ? fixing.i : null}
+                  onPick={(n) => setFixing(fixing?.uid === d.uid && fixing.i === n ? null : { uid: d.uid, i: n })}
+                />
+              )}
+              {hebrew && s?.reading && fixing?.uid === d.uid && s.reading.words[fixing.i] && (
+                <WordFix
+                  read={s.reading.words[fixing.i]}
+                  base={d.say ?? d.text}
+                  inVideo={!!s.reading.words[fixing.i].word && !!v.sounds?.[s.reading.words[fixing.i].word!]}
+                  onVideo={fixEverywhere}
+                  onScene={(say) => {
+                    update(i, { say });
+                    setFixing(null);
+                    ctx.notify("Fixed in this scene - press Save & voice to hear it.");
+                  }}
+                  onClose={() => setFixing(null)}
+                />
+              )}
               {showOwn && (
                 <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 6, flexWrap: "wrap" }}>
                   <span className="muted" style={{ fontSize: 13, width: 70 }}>This scene</span>
@@ -514,6 +578,11 @@ const ScriptTab: React.FC<{
                 {!showOwn && (
                   <Button small kind="ghost" onClick={() => toggleOwn(true)} title="Read this scene with another voice or speed than the rest of the video">
                     + own voice or speed
+                  </Button>
+                )}
+                {hebrew && d.say === undefined && (
+                  <Button small kind="ghost" onClick={() => update(i, { say: d.text })} title="Respell how the voice says this scene; captions and timing keep the text. Or click a word under a voiced scene.">
+                    + fix pronunciation
                   </Button>
                 )}
                 {d.caption === undefined && (
@@ -666,6 +735,7 @@ const ScriptTab: React.FC<{
             )}
           </div>
         </details>
+        {hebrew && <SoundsCard v={v} onSaved={onFresh} />}
         <Examples
           title="Or ask Claude Code"
           items={[
@@ -694,7 +764,11 @@ const ScriptTab: React.FC<{
           <ul style={{ paddingLeft: 18, margin: "8px 0 0" }}>
             <li>One idea per scene, one to three short sentences.</li>
             <li>Calm and plain: say what the viewer sees.</li>
-            <li>A mispronounced word: spell it as it sounds, and add a caption with the real spelling.</li>
+            <li>
+              {hebrew
+                ? "A mispronounced word: click it under the voiced scene, and give it the right sounds - in every scene, or this one."
+                : "A mispronounced word: spell it as it sounds, and add a caption with the real spelling."}
+            </li>
             <li>
               More in <code>docs/writing-scripts.md</code>.
             </li>

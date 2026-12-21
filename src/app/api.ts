@@ -35,6 +35,8 @@ export type Scene = {
   built: boolean;
   text: string;
   caption?: string;
+  /** Hebrew: what the voice reads instead of `text` (respelled, or sounds in [[...]]). */
+  say?: string;
   starts?: number[];
   seconds: number | null;
   estimate: boolean;
@@ -43,10 +45,16 @@ export type Scene = {
   own: { voice?: string; speed?: number };
   /** What its WAV was made with, when known. */
   voicedWith: { voice: string; speed: number } | null;
+  /** Hebrew: how the voice read the WAV there now, word by word. */
+  reading: Reading | null;
   start: number;
   frames: number;
   wav: string | null;
 };
+
+/** One word of a Hebrew reading: as heard (Hebrew letters with niqqud), its sounds, and the word of the text it came from, if known. */
+export type ReadWord = { shown: string; ipa: string; word: string | null; fixed: boolean };
+export type Reading = { readAs: string; ipa: string; unread: string | null; words: ReadWord[] };
 
 export type Rect = { x: number; y: number; w: number; h: number };
 export type Capture = {
@@ -68,6 +76,9 @@ export type VideoDetail = VideoSummary & {
   describe: RunResult | null;
   render: { file: string; poster: string | null; time: number; bytes: number } | null;
   shots: string[] | null;
+  /** Hebrew: the video's own word sounds ("sounds" in voiceover.json) and the shared list (scripts/lib/he-sounds.json). */
+  sounds?: Record<string, string>;
+  sharedSounds?: Record<string, string>;
 };
 
 export type JobStatus = "queued" | "running" | "cancelling" | "ok" | "failed" | "cancelled";
@@ -116,10 +127,12 @@ export const api = {
   videos: () => call<{ videos: VideoSummary[]; voices: string[]; root: string }>("GET", "/api/videos"),
   create: (id: string, title: string, text: string, lang = "en") => call<{ id: string }>("POST", "/api/videos", { id, title, text, lang }),
   video: (id: string) => call<VideoDetail>("GET", `/api/videos/${id}`),
-  saveVoiceover: (id: string, scenes: { key: string; text: string; caption?: string; voice?: string; speed?: number }[]) => call("PUT", `/api/videos/${id}/voiceover`, { scenes }),
+  saveVoiceover: (id: string, scenes: { key: string; text: string; caption?: string; say?: string; voice?: string; speed?: number }[]) => call("PUT", `/api/videos/${id}/voiceover`, { scenes }),
   setFolder: (id: string, folder: string) => call("PUT", `/api/videos/${id}/folder`, { folder }),
   /** Lists these videos (everything in one folder) in this order: videos/order.json. */
   setOrder: (ids: string[]) => call("PUT", "/api/order", { ids }),
+  /** A Hebrew video's own word sounds (word -> IPA; "" turns a shared word off). */
+  setSounds: (id: string, sounds: Record<string, string>) => call("PUT", `/api/videos/${id}/sounds`, { sounds }),
   setCaptions: (id: string, captions: boolean) => call("PUT", `/api/videos/${id}/captions`, { captions }),
   jobs: () => call<{ jobs: (Job & { log: string })[] }>("GET", "/api/jobs"),
   run: (cmd: string, id?: string, options?: JobOptions) => call<Job>("POST", "/api/jobs", { cmd, id, options }),

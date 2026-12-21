@@ -14,7 +14,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { FPS, LEAD, TAIL } from "./timing.mjs";
 import { workReport } from "./work.mjs";
-import { spokenText } from "./spoken.mjs";
+import { sharedSounds, spokenText } from "./spoken.mjs";
+import { ipaWords } from "./ipa-hebrew.mjs";
 import { ORDER_FILE, VIDEOS_DIR, isOwn, screensDir, shown, videoDir, videoIds as allVideoIds } from "./paths.mjs";
 
 const ID = /^[a-z0-9][a-z0-9-]{0,60}$/;
@@ -124,6 +125,31 @@ function createApi(root) {
       .join("/")
       .slice(0, 80);
 
+  /**
+   * A Hebrew scene's reading, word by word, each with the word of the text it
+   * was read from when the words line up one to one (else null: the page asks
+   * for the word). `fixed`: the voice was given these sounds ([[...]]).
+   */
+  function readingWords(voiced, scene, script) {
+    const words = ipaWords(voiced.ipa ?? "", voiced.text).filter((w) => w.ipa);
+    const bare = (t) =>
+      t
+        .split(/\s+/)
+        .map((x) => x.replace(/^[^\p{L}\p{N}[]+|[^\p{L}\p{N}\]'"׳״-]+$/gu, "").replace(/["״]$/, ""))
+        .filter(Boolean);
+    const spoken = bare(voiced.text);
+    // The scene's own words while the WAV is still of its text (a word with
+    // fixed sounds is one [[...]] word of the voiced text, so they line up).
+    const written = !scene.say && voiced.text === spokenText(scene, script) ? bare(scene.text) : null;
+    const from = written?.length === words.length ? written : spoken.length === words.length ? spoken : null;
+    return words.map((w, i) => ({
+      shown: w.shown,
+      ipa: w.ipa,
+      word: from && !from[i].startsWith("[[") ? from[i] : null,
+      fixed: spoken.length === words.length && spoken[i].startsWith("[["),
+    }));
+  }
+
   function videoInfo(id, full = false) {
     const dir = videoDir(id);
     const script = readJson(path.join(dir, "voiceover.json"), { id, scenes: [] });
@@ -163,6 +189,9 @@ function createApi(root) {
         ...s,
         own,
         voicedWith: voicedWith && exists(wav) ? { voice: voicedWith.voice, speed: voicedWith.speed } : null,
+        // Hebrew: how the voice read the WAV there now (Hebrew letters with
+        // niqqud, and IPA), to check words and fix them from the page.
+        reading: voicedWith?.readAs && exists(wav) ? { readAs: voicedWith.readAs, ipa: voicedWith.ipa ?? "", unread: voicedWith.unread ?? null, words: readingWords(voicedWith, s, script) } : null,
         built,
         seconds: seconds ?? null,
         estimate: seconds === undefined,
@@ -215,10 +244,14 @@ function createApi(root) {
     const title = typeof script.title === "string" && script.title.trim() ? script.title.trim() : null;
     const info = { id, title, folder: cleanFolder(script.folder) || null, lang: script.lang ?? "en", captions: script.captions !== false, voices: voicesFor(script.lang), draft, scenes: full ? scenes : undefined, sceneCount: scenes.length, builtCount: scenes.filter((s) => s.built).length, seconds: totalFrames / FPS, estimated: scenes.some((s) => s.estimate), stages, poster: render?.poster ?? null, registered, component: component ? `${shown(dir)}/${component}` : null };
     if (!full) return info;
+    // Hebrew: the words every scene reads with fixed sounds - the video's own
+    // ("sounds" in voiceover.json) and the shared list.
+    const hebrewSounds = script.lang === "he" ? { sounds: script.sounds ?? {}, sharedSounds } : {};
     const shots = readJson(path.join(dir, "shots.json"), null);
     const shotDir = abs("dist", id, "shots");
     return {
       ...info,
+      ...hebrewSounds,
       totalFrames,
       voice: voiced ? { voice: voiced.voice, speed: voiced.speed } : null,
       captures,
@@ -406,8 +439,11 @@ function createApi(root) {
       // The silent hold at the end (e.g. under a YouTube end screen) stays.
       if (before?.hold !== undefined) out.hold = before.hold;
       if (before?.starts && before.text === text) out.starts = before.starts;
-      // So does the respelling the Hebrew voice reads.
-      if (before?.say && before.text === text) out.say = before.say;
+      // The respelling the Hebrew voice reads ("say"): the page sends it. One
+      // left as it was on a scene whose text changed no longer matches the
+      // text, so it is dropped; one edited along with the text stays.
+      const say = typeof s.say === "string" ? s.say.replace(/\s+/g, " ").trim() : "";
+      if (say && say !== text && (before?.text === text || say !== before?.say)) out.say = say;
       return out;
     });
     const eol = fs.readFileSync(file, "utf8").includes("\r\n") ? "\r\n" : "\n";
@@ -444,6 +480,38 @@ function createApi(root) {
     const rest = videoOrder().filter((id) => all.has(id) && !ids.includes(id));
     fs.mkdirSync(VIDEOS_DIR, { recursive: true });
     fs.writeFileSync(ORDER_FILE, JSON.stringify([...rest, ...ids], null, 2) + "\n");
+  }
+
+  /**
+   * A Hebrew video's own word sounds: "sounds" in voiceover.json, word ->
+   * sounds (IPA), read wherever the word appears (scripts/lib/spoken.mjs).
+   * "" turns a word of the shared list off for this video. No key when empty.
+   */
+  function setSounds(id, sounds) {
+    const file = path.join(videoDir(id), "voiceover.json");
+    const old = readJson(file, null);
+    if (!old) throw new Error(`no video ${id}`);
+    if (old.lang !== "he") throw new Error("word sounds are for Hebrew videos");
+    if (!sounds || typeof sounds !== "object" || Array.isArray(sounds)) throw new Error("sounds: word -> sounds");
+    const clean = {};
+    for (const [w, ipa] of Object.entries(sounds)) {
+      const word = String(w).replace(/\s+/g, " ").trim();
+      if (!word) continue;
+      if (!/[\u05D0-\u05EA]/.test(word)) throw new Error(`"${word}": only Hebrew words`);
+      if (typeof ipa !== "string") throw new Error(`"${word}": sounds must be text`);
+      if (/[\[\]]/.test(ipa) || /[\[\]]/.test(word)) throw new Error(`"${word}": no [ or ] - write the sounds alone`);
+      clean[word] = ipa.trim();
+    }
+    // Kept just before "scenes", where it is written by hand too.
+    const { sounds: _, ...rest } = old;
+    const next = {};
+    for (const [k, val] of Object.entries(rest)) {
+      if (k === "scenes" && Object.keys(clean).length) next.sounds = clean;
+      next[k] = val;
+    }
+    if (Object.keys(clean).length && !("sounds" in next)) next.sounds = clean;
+    const eol = fs.readFileSync(file, "utf8").includes("\r\n") ? "\r\n" : "\n";
+    fs.writeFileSync(file, (JSON.stringify(next, null, 2) + "\n").replace(/\n/g, eol));
   }
 
   /** Subtitles on or off for the whole video: "captions": false in voiceover.json (no key when on). */
@@ -589,6 +657,11 @@ function createApi(root) {
       }
       if ((m = p.match(/^\/api\/videos\/([^/]+)\/folder$/)) && req.method === "PUT" && ID.test(m[1])) {
         setFolder(m[1], (await body(req)).folder);
+        changed(m[1]);
+        return json(res, 200, { ok: true });
+      }
+      if ((m = p.match(/^\/api\/videos\/([^/]+)\/sounds$/)) && req.method === "PUT" && ID.test(m[1])) {
+        setSounds(m[1], (await body(req)).sounds);
         changed(m[1]);
         return json(res, 200, { ok: true });
       }

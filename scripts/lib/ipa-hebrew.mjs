@@ -68,7 +68,8 @@ function word(ipa, beforeEnglish = false) {
   units.forEach((u, n) => {
     const isLast = n === units.length - 1;
     let c = u.c;
-    if (c === null) c = u.after === "i" ? "י" : u.after === "u" || u.after === "o" ? "ו" : "א";
+    // A bare vowel at the start: א, except u - the prefix "and" (וּ); with a glottal stop it is אוּ.
+    if (c === null) c = n === 0 && u.v === "u" ? "" : u.after === "i" ? "י" : u.after === "u" || u.after === "o" ? "ו" : "א";
     else if (u.ipa === "v" && n === 0 && u.v === "e") c = "ו"; // the prefix "and"
     if (u.v === null) {
       if (u.ipa === "j") out += "י";
@@ -85,10 +86,13 @@ function word(ipa, beforeEnglish = false) {
 }
 
 /**
- * The whole reading. `text` is what the voice was given (a scene's `say` or
- * `text`): its Latin words stand in for the English parts.
+ * The reading, word by word: each IPA word as `shown` (Hebrew letters with
+ * niqqud, or the English word), with the punctuation around it, and its
+ * sounds `ipa` (no punctuation). `text` is what the voice was given (a
+ * scene's `say` or `text`): its Latin words stand in for the English parts.
+ * A token that is only punctuation is `{ pre, shown: "", ipa: "", post }`.
  */
-export function ipaToHebrew(ipa, text = "") {
+export function ipaWords(ipa, text = "") {
   const latin = text.replace(/\[\[.*?\]\]/g, " ").match(/[A-Za-z][A-Za-z0-9'’-]*/g) ?? [];
   const tokens = ipa.split(/\s+/).filter(Boolean);
   const parts = tokens.map((t) => {
@@ -98,13 +102,18 @@ export function ipaToHebrew(ipa, text = "") {
   const english = parts.filter((p) => p.english);
   const useLatin = english.length === latin.length;
   let k = 0;
-  return parts
-    .map(({ pre, core, post, english: en }, n) => {
-      if (core === "") return pre + post;
-      const next = parts.slice(n + 1).find((p) => p.core !== "");
-      const shown = en ? (useLatin ? latin[k++] : core) : word(core, !post && next?.english) ?? core;
-      return pre + shown + post;
-    })
+  return parts.map(({ pre, core, post, english: en }, n) => {
+    if (core === "") return { pre, shown: "", ipa: "", post };
+    const next = parts.slice(n + 1).find((p) => p.core !== "");
+    const shown = en ? (useLatin ? latin[k++] : core) : word(core, !post && next?.english) ?? core;
+    return { pre, shown, ipa: core, post };
+  });
+}
+
+/** The whole reading, as one line (see ipaWords). */
+export function ipaToHebrew(ipa, text = "") {
+  return ipaWords(ipa, text)
+    .map((w) => w.pre + w.shown + w.post)
     .join(" ")
     .replace(/ ([.,!?;:])/g, "$1");
 }

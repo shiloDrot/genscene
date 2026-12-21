@@ -131,7 +131,8 @@ video** in the dashboard). Everything else is the same as an English video:
   { "key": "hook", "text": "שלום לכולם.", "say": "[[ʃalˈom]] לכולם." }
   ```
 
-  Editing `text` in the dashboard drops a `say` that no longer matches it.
+  Editing only `text` in the dashboard drops a `say` that no longer matches
+  it; edit the `say` along with it and it stays.
 
   A word that comes out wrong wherever it appears goes in the shared list
   `scripts/lib/he-sounds.json` (every Hebrew video), or in one video's
@@ -145,6 +146,20 @@ video** in the dashboard). Everything else is the same as an English video:
   "sounds": { "רינדור": "ʁindˈuʁ", "ורינדור": "veʁindˈuʁ", "בפריים": "befʁˈejm" }
   ```
 
+- **From the dashboard** (step 1, Voice), with no IPA: under each voiced
+  scene, **Read as** shows how the voice read it, in Hebrew letters with
+  niqqud. Click a word it got wrong; the word's sounds open as letters, each
+  with a vowel (a e i o u) - change a vowel, a letter (כּ k / כ ch, בּ b / ב
+  v, פּ p / פ f, שׂ s), click the stressed letter - and pick **Fix it in
+  every scene** (the video's `"sounds"`) or **Only in this scene** (its
+  `"say"`, shown as **Voice reads** on the card; a word given niqqud there
+  is read that way, stressed on its last vowel). **Word sounds** in the side
+  column lists the video's own words and the shared list, where a shared
+  word can be turned off for the video. Then **Voice the changes**. The page
+  keeps the sounds as IPA in `voiceover.json`
+  (`scripts/lib/niqqud.mjs` converts). The reading is saved in
+  `public/vo/<id>/voiced.json` by `npm run voice`, so a scene voiced before
+  this shows it once voiced again.
 - English words inside Hebrew (BlueTTS), as seen in practice:
   - after ב or ה (`ב-database`, `ה-API`) they read well;
   - after ל (`ל-API`, `לAPI`) the voice says "el": rephrase the sentence;
@@ -161,11 +176,24 @@ video** in the dashboard). Everything else is the same as an English video:
     "sharet", `ומספר` as "vemesaper", `עגלו` as "iglu", `הלאה` as "hal",
     `שימו` as "simu" - check every "read as" line.
   - Write numbers as Hebrew words when their gender matters ("חמש דקות").
+  - a long stretch with no comma followed by a comma list is rushed, then
+    dragged: "כל קופסה שאתם מציירים בראיון היא מחשב אמיתי, עם מעבד,
+    זיכרון, ודיסק." ran twice as fast up to "מחשב" (and swallowed "היא")
+    as on the list. A comma where you would breathe ("...בראיון, היא...")
+    evens it out; splitting the sentence in two did not.
+  - The voice can stutter on a repeated sound even when "read as" is right:
+    "המכונות שהשרתים" (ʃehaʃaʁatˈim) came out "שהשעשרתים" in 2 of 3 seeds.
+    A comma before it ("המכונות, שהשרתים") was clean in 3 of 3. Moving the
+    word ("שעליהן רצים השרתים") also works. Update a `P("...")` anchor
+    that quotes the phrase.
 - BlueTTS splits a long scene into pieces of about 300 sounds and times each
   piece on its own; left alone, a long piece reads much faster than a short
   one, so the last sentence of a long scene dragged. `tts-hebrew-blue.py`
   gives every piece one fixed pace (`PACE`, the short pieces' natural pace);
-  `--speed` still scales it.
+  `--speed` still scales it. The model only gets a piece's total length, so a
+  long piece held to that pace stretched unevenly (the speed drifted halfway
+  and a word was said twice); the script now voices pieces of whole sentences
+  up to 150 sounds (`PIECE`), where the natural pace and the fixed one agree.
 - If the voice warns "BlueTTS's English reader can't load", Windows Smart App
   Control blocked BlueTTS's English reader (`polyg2p`, an unsigned DLL). The
   voice then reads English words with Kokoro's English reader

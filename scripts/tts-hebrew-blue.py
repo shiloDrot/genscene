@@ -45,6 +45,12 @@ SEED = 1234
 # speed 0.9), so the last sentence of a long scene dragged. One fixed pace (the
 # short pieces' natural pace, seconds a sound before --speed) keeps it even.
 PACE = 0.06
+# But the model only gets a piece's total length and spreads the words over it
+# itself: a 284-sound piece that would take 13.9 s, held to the fixed pace's
+# 17.9 s, drifted in speed halfway and said a word twice. So a scene is voiced
+# in pieces of whole sentences up to this many sounds (a longer sentence is cut
+# at a comma), where the natural pace and the fixed one agree (61-65 ms vs 63).
+PIECE = 150
 
 
 def log(*a):
@@ -115,11 +121,17 @@ def to_ipa(tts, text: str) -> str:
 
 def speak(tts, ipa: str, speed: float):
     import numpy as np
+    from blue_onnx import chunk_text
 
     np.random.seed(SEED)
-    with contextlib.redirect_stdout(sys.stderr):
-        audio, rate = tts.synthesize(f"<he>{ipa}</he>", lang="he", speed=speed, text_is_phonemes=True, pace_blend=1.0, pace_dpt_ref=PACE)
-    return audio, rate
+    parts, rate = [], tts.sample_rate
+    # The gap BlueTTS itself joins its pieces with.
+    gap = np.zeros(int(float((tts.tts.release or {}).get("inference", {}).get("join_silence_s", 0.1)) * rate), dtype=np.float32)
+    for n, piece in enumerate(chunk_text(ipa, max_len=PIECE)):
+        with contextlib.redirect_stdout(sys.stderr):
+            audio, rate = tts.synthesize(f"<he>{piece}</he>", lang="he", speed=speed, text_is_phonemes=True, pace_blend=1.0, pace_dpt_ref=PACE)
+        parts += [gap, audio] if n else [audio]
+    return np.concatenate(parts), rate
 
 
 def main() -> None:

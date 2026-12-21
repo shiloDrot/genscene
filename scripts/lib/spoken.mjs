@@ -8,7 +8,7 @@
 //
 // The video's "sounds" wins over the shared list; "" there turns a shared word
 // off for that video. Unlike "say", both survive edits to a scene's text (the
-// dashboard drops a "say" whose text changed). A key matches whole words only,
+// dashboard drops a "say" left untouched while its text changed). A key matches whole words only,
 // with no Hebrew letter right before or after it, so list each prefixed form
 // (רינדור, ורינדור, ברינדור).
 
@@ -16,6 +16,8 @@ import fs from "node:fs";
 
 const LETTER = "\u05D0-\u05EA";
 const SHARED = JSON.parse(fs.readFileSync(new URL("./he-sounds.json", import.meta.url), "utf8")).words;
+/** The shared list (scripts/lib/he-sounds.json): word -> sounds (IPA). */
+export const sharedSounds = SHARED;
 
 /** @param {{ text: string, say?: string }} scene @param {{ lang?: string, sounds?: Record<string, string> }} video */
 export function spokenText(scene, video) {

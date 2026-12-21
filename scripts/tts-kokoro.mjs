@@ -150,9 +150,11 @@ if (hebrew) {
   for await (const r of voiceHebrew(g.voice, g.scenes.map((s) => ({ key: s.key, text: spokenText(s, script), out: path.join(outDir, `${s.key}.wav`) })), g.speed)) {
     const scene = todo.find((s) => s.key === r.key);
     durations[r.key] = Math.round(r.seconds * 100) / 100;
-    voiced.scenes[r.key] = { text: spokenText(scene, script), voice: g.voice, speed: g.speed };
+    const readAs = ipaToHebrew(r.phonemes, spokenText(scene, script));
+    // The reading is kept too, so the dashboard can show it under the scene.
+    voiced.scenes[r.key] = { text: spokenText(scene, script), voice: g.voice, speed: g.speed, readAs, ipa: r.phonemes, ...(r.unread && { unread: r.unread }) };
     console.log(`${r.key}: ${durations[r.key]}s`);
-    console.log(`  read as: ${ipaToHebrew(r.phonemes, spokenText(scene, script))}`);
+    console.log(`  read as: ${readAs}`);
     console.log(`  ipa:     ${r.phonemes}`);
     if (r.unread) console.log(`  WARNING: Noa can't read ${r.unread} - write numbers and English words in Hebrew letters (or use a he_blue_ voice)`);
   }

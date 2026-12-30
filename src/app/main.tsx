@@ -399,4 +399,21 @@ const NewVideo: React.FC<{ taken: string[]; close?: () => void }> = ({ taken, cl
   );
 };
 
+// Vite tells every open page to reload when a file it serves changes - the
+// voice writing videos/<id>/durations.json (which the studio imports) reloaded
+// this page and threw it back to the top. The dashboard gets its data live
+// (/api/events), so it reloads only for its own code: a file this page loaded.
+// (A payload path naming another .html page makes Vite's client skip the reload.)
+if (import.meta.hot) {
+  import.meta.hot.on("vite:beforeFullReload", (payload: { path?: string; triggeredBy?: string }) => {
+    const file = payload.triggeredBy?.replace(/\\/g, "/");
+    if (!file) return;
+    const loaded = performance.getEntriesByType("resource").some((e) => {
+      const p = new URL(e.name).pathname;
+      return p.startsWith("/src/") && file.endsWith(decodeURIComponent(p));
+    });
+    if (!loaded) payload.path = "/genscene-dashboard-skips-this-reload.html";
+  });
+}
+
 createRoot(document.getElementById("root")!).render(<App />);

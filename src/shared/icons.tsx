@@ -351,3 +351,63 @@ export const Pie: React.FC<P & { n?: number; cut?: number; fill?: number[]; lift
     </svg>
   );
 };
+
+export const VideoCam: React.FC<P> = ({ size, color = C.accent, style }) => (
+  <svg data-icon="VideoCam" width={size} viewBox="0 0 120 80" style={style}>
+    <rect x={4} y={12} width={78} height={56} rx={10} fill={C.card} stroke={color} strokeWidth={6} />
+    <path d="M82 32 L114 14 V66 L82 48 Z" fill={C.card} stroke={color} strokeWidth={6} strokeLinejoin="round" />
+  </svg>
+);
+
+export const Gamepad: React.FC<P> = ({ size, color = C.ink, style }) => (
+  <svg data-icon="Gamepad" width={size} viewBox="0 0 120 80" style={style}>
+    <path d="M30 8 H90 Q114 8 116 44 Q118 76 98 74 Q86 72 78 56 H42 Q34 72 22 74 Q2 76 4 44 Q6 8 30 8 Z" fill={C.card} stroke={color} strokeWidth={6} strokeLinejoin="round" />
+    <path d="M30 26 V46 M20 36 H40" stroke={color} strokeWidth={6} strokeLinecap="round" />
+    <circle cx={86} cy={30} r={5} fill={C.accent} />
+    <circle cx={96} cy={42} r={5} fill={C.accent} />
+  </svg>
+);
+
+export const Mic: React.FC<P> = ({ size, color = C.ink, style }) => (
+  <svg data-icon="Mic" width={size * 0.7} viewBox="0 0 70 100" style={style}>
+    <rect x={20} y={4} width={30} height={56} rx={15} fill={C.card} stroke={color} strokeWidth={6} />
+    <path d="M8 44 Q8 74 35 74 Q62 74 62 44 M35 74 V94 M20 94 H50" stroke={color} strokeWidth={6} fill="none" strokeLinecap="round" />
+  </svg>
+);
+
+/** `closed` draws a line through it (nobody can see). */
+export const Eye: React.FC<P & { closed?: boolean }> = ({ size, color = C.ink, style, closed = false }) => (
+  <svg data-icon="Eye" width={size} viewBox="0 0 120 80" style={style}>
+    <path d="M6 40 Q60 -14 114 40 Q60 94 6 40 Z" fill={C.card} stroke={color} strokeWidth={6} strokeLinejoin="round" />
+    <circle cx={60} cy={40} r={15} fill={color} />
+    {closed && <path d="M18 72 L102 8" stroke={C.bad} strokeWidth={8} strokeLinecap="round" />}
+  </svg>
+);
+
+/** A certificate: a page with a seal. */
+export const Certificate: React.FC<P> = ({ size, color = C.ink, style }) => (
+  <svg data-icon="Certificate" width={size} viewBox="0 0 120 90" style={style}>
+    <rect x={4} y={4} width={112} height={72} rx={8} fill={C.card} stroke={color} strokeWidth={6} />
+    <path d="M20 24 H74 M20 40 H64 M20 56 H50" stroke={color} strokeWidth={6} strokeLinecap="round" />
+    <path d="M86 58 L80 86 L92 78 L104 86 L98 58" fill={C.accent} />
+    <circle cx={92} cy={48} r={16} fill={C.accentSoft} stroke={C.accent} strokeWidth={6} />
+  </svg>
+);
+
+/** A fingerprint (a hash of some data). */
+export const Fingerprint: React.FC<P> = ({ size, color = C.accent, style }) => (
+  <svg data-icon="Fingerprint" width={size * 0.8} viewBox="0 0 80 100" style={style}>
+    {[10, 20, 30].map((r) => (
+      <path key={r} d={`M${40 - r} ${60} Q${40 - r} ${50 - r * 1.6} 40 ${50 - r * 1.6} Q${40 + r} ${50 - r * 1.6} ${40 + r} ${60} V${70 + r / 3}`} stroke={color} strokeWidth={6} fill="none" strokeLinecap="round" />
+    ))}
+    <path d="M40 46 V92" stroke={color} strokeWidth={6} strokeLinecap="round" />
+  </svg>
+);
+
+/** A pen, for signing. */
+export const Pen: React.FC<P> = ({ size, color = C.ink, style }) => (
+  <svg data-icon="Pen" width={size} viewBox="0 0 100 100" style={style}>
+    <path d="M70 8 L92 30 L36 86 L10 92 L16 66 Z" fill={C.card} stroke={color} strokeWidth={6} strokeLinejoin="round" />
+    <path d="M60 18 L82 40 M16 66 L36 86" stroke={color} strokeWidth={6} />
+  </svg>
+);

@@ -44,13 +44,21 @@ SEED = 1234
 # long piece comes out much faster than a short one (51 vs 66 ms a sound at
 # speed 0.9), so the last sentence of a long scene dragged. One fixed pace (the
 # short pieces' natural pace, seconds a sound before --speed) keeps it even.
-PACE = 0.06
 # But the model only gets a piece's total length and spreads the words over it
 # itself: a 284-sound piece that would take 13.9 s, held to the fixed pace's
 # 17.9 s, drifted in speed halfway and said a word twice. So a scene is voiced
 # in pieces of whole sentences up to this many sounds (a longer sentence is cut
 # at a comma), where the natural pace and the fixed one agree (61-65 ms vs 63).
 PIECE = 150
+# A fixed time per sound was still uneven: every piece also has about 0.4 s of
+# its own (breath and the pauses at its ends), whatever its length. Measured on
+# maya over 209 pieces of five videos, the natural length is 0.40 s + 0.058 s a
+# sound (to within 6%). Holding a piece to PACE a sound squeezed that 0.4 s into
+# a short piece - chapter titles and short last sentences came out up to 24%
+# faster - and stretched long ones by up to 10%. So a piece is held to
+# OVERHEAD + PACE a sound instead: the same speech rate in every piece.
+OVERHEAD = 0.40
+PACE = 0.058
 
 
 def log(*a):
@@ -127,9 +135,13 @@ def speak(tts, ipa: str, speed: float):
     parts, rate = [], tts.sample_rate
     # The gap BlueTTS itself joins its pieces with.
     gap = np.zeros(int(float((tts.tts.release or {}).get("inference", {}).get("join_silence_s", 0.1)) * rate), dtype=np.float32)
+    t = tts.tts
     for n, piece in enumerate(chunk_text(ipa, max_len=PIECE)):
+        # The sounds the model counts in this piece (what pace_dpt_ref is per).
+        _, mask = t.text_processor([f"<he>{piece}</he>"], ["he"], t.affricate_ligatures, t.lang_tags)
+        sounds = max(float(mask.sum()), 1.0)
         with contextlib.redirect_stdout(sys.stderr):
-            audio, rate = tts.synthesize(f"<he>{piece}</he>", lang="he", speed=speed, text_is_phonemes=True, pace_blend=1.0, pace_dpt_ref=PACE)
+            audio, rate = tts.synthesize(f"<he>{piece}</he>", lang="he", speed=speed, text_is_phonemes=True, pace_blend=1.0, pace_dpt_ref=(OVERHEAD + PACE * sounds) / sounds)
         parts += [gap, audio] if n else [audio]
     return np.concatenate(parts), rate
 
